@@ -1,0 +1,8 @@
+# LTspice files can be Windows-1252 or UTF-16. Git must not change them.
+*.asc -text
+*.asy -text
+*.net -text
+*.cir -text
+*.lib -text
+*.sub -text
+*.raw binary

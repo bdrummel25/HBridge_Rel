@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# MATLAB
+*.asv
+*.mex*
+slprj/
+
+# LTspice batch outputs from MATLAB or Python runs
+*_mlrun*.net
+*_mlrun*.raw
+*_mlrun*.log
+*_pyrun*.net
+*_pyrun*.raw
+*_pyrun*.log
+*.op.raw
