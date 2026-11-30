@@ -1,0 +1,8 @@
+.param var_delta_Vth=0.000000
+.param var_delta_Vf=-0.000000
+.param var_delta_Rds=0.000001
+.param var_GM=1.000
+.param var_VTO=2.000
+.param var_max_step=1.000e-09
+.temp 26.850
+.param var_TEMP=26.850
