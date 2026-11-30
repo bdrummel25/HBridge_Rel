@@ -6,6 +6,6 @@
 
 Keep these three files in this folder. The schematic includes the other two by file name.
 
-Put the `.asy` symbol for `MSC080SMB120B4` here too, if it is not in your LTspice symbol library.
+`MSC080SMB120B4.asy` is the symbol for the four MOSFETs. LTspice finds it because it is in the same folder as the schematic. Its pins are D, G, S1 (Kelvin source) and S2 (power source), in the order of the subcircuit pins in `HBridge_aging.lib`. The symbol does not name a model file, so the only definition of the subcircuit comes from `HBridge_aging.lib`.
 
 `matlab_params.inc` changes on each MATLAB run. Commit it only when you want to change the default values.
