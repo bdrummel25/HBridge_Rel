@@ -8,7 +8,8 @@ ckt = hbridgeCircuit();
 dev = deviceState();
 L   = degradationLaws();
 
-sim = LTspiceSim(fullfile(P.spice, 'HBridge_aging.asc'), 'OutputDir', P.runs, 'Verbose', false);
+sim = LTspiceSim(fullfile(P.spice, 'HBridge_aging.asc'), 'OutputDir', P.runs);
+sim.TimeoutSec = 300;   % a normal run takes about 16 s
 simFcn = @(c, d) hbridgeSimulate(sim, c, d);
 
 [hist, dev] = agingRun(simFcn, ckt, dev, L, struct('stop', 'first'));
