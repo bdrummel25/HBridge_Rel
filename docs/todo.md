@@ -6,7 +6,7 @@ The IDs in brackets refer to `docs/assumptions.md`. Mark an item done with `[x]`
 
 Goal: a collection of primary sources for each degradation mechanism. Each number in the model must trace to a source that someone has read in full.
 
-- [ ] **1.1 Retrieve the full texts.** The literature review (`docs/literature_review.md`, in progress) lists the key papers. The cloud session could not open them, because the network blocked the publisher sites. Brian can retrieve them through the Sandia library.
+- [ ] **1.1 Retrieve the full texts.** The literature review (`docs/literature_review.md`, section "Full texts to retrieve") lists the key papers in order of priority. The cloud session could not open them, because the network blocked the publisher sites. Brian can retrieve them through the Sandia library.
 - [ ] **1.2 Set up the reference library.**
   - Keep one BibTeX file in the repository: `docs/literature/references.bib`.
   - Keep one index in the repository: `docs/literature/index.md`. It lists each source by mechanism, with its status (to retrieve, retrieved, numbers checked).
