@@ -103,7 +103,7 @@ The errors listed in the earlier review are these. `trapz` integrates across gap
 
 ### 4.1 Schematic changes
 
-I will make these changes in a new copy (`input/spice/HBridge_aging.asc`). The original file stays unchanged.
+I made these changes in a new copy (`spice/HBridge_aging.asc`). The original file stays unchanged.
 
 1. Move both subcircuits from schematic text into a library file `HBridge_aging.lib`, with `.include HBridge_aging.lib`. The GUI and MATLAB then use the same version, and Git tracks it.
 2. Add aging parameters to `MSC080SMB120B4` and pass them to the die. The defaults give the pristine device, so the GUI still runs without MATLAB.

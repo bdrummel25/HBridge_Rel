@@ -6,10 +6,17 @@ MATLAB drives LTspice in batch mode. MATLAB writes the device parameters, runs t
 
 ## Folders
 
-- `matlab/` contains the MATLAB code. `matlab/ltspice_toolchain/README.md` explains the LTspice toolchain.
+- `spice/` contains the working LTspice files. These are the schematic, the subcircuit library and the parameter include file.
+- `matlab/setupHBridge.m` adds the MATLAB folders to the path and returns the project folders. Call it at the top of each script.
+- `matlab/ltspice_toolchain/` contains the code that runs LTspice and reads its output files.
+- `matlab/framework/` will contain the closed-loop functions.
+- `matlab/scripts/` contains the scripts that you run.
+- `measurements/B1505A/` contains the device readouts. Its README gives the folder and file names.
+- `runs/` receives the LTspice batch outputs. Git ignores its contents.
+- `results/` receives figures and `.mat` files. Git ignores its contents.
+- `input/` contains the original files for reference. Do not edit them.
+- `docs/` contains the project overview, the pre-proposal text and the kickoff review.
 - `python/` contains Python prototypes.
-- `input/` contains the LTspice schematic, the idea document and the parameter explanation.
-- `docs/` contains the project overview and the pre-proposal text.
 - `CLAUDE.md` contains the instructions for Claude Code.
 
 ## Python prototypes

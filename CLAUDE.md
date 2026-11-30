@@ -57,7 +57,8 @@ The Claude Code cloud container runs Linux. It does not have MATLAB or LTspice. 
 - `input/spice/` holds his LTspice schematic (`.asc`) and any netlist (`.net` or `.cir`) or model files (`.lib`, `.sub`, `.mod`).
 - `input/matlab_old/` holds an older MATLAB script. He expects it needs a complete rewrite. Use it to learn what he was trying to do, not as code to preserve.
 - `input/docs/` holds the idea document (`LocusAwareModel_DAB.docx`) and the explanation of the subcircuit parameters (`Parameter_Explanation_1.pdf`).
-- `input/spice/11-18-2026_H-Bridge_preliminary.asc` is the current schematic. It uses Windows-1252 encoding. Do not convert it to UTF-8, because LTspice reads it in that encoding.
+- `spice/HBridge_aging.asc` is the working schematic. `spice/HBridge_aging.lib` and `spice/matlab_params.inc` go with it. `README.md` lists the other project folders.
+- `input/spice/11-18-2026_H-Bridge_preliminary.asc` is the original schematic. It uses Windows-1252 encoding. Do not convert it to UTF-8, because LTspice reads it in that encoding.
 
 If these conflict with this file or with `docs/project_overview.md`, his documents win. Ask him about real conflicts.
 

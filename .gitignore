@@ -19,3 +19,9 @@ slprj/
 *_pyrun*.raw
 *_pyrun*.log
 *.op.raw
+
+# Run outputs and results
+runs/*
+!runs/README.md
+results/*
+!results/README.md
