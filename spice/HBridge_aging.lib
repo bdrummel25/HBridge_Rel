@@ -11,19 +11,20 @@
 *   RDRIFT  Ohm  drain series resistance (drift degradation, affects channel and diode)
 *   RSPKG   Ohm  added to the power-source resistance Rs (package degradation)
 
-*********************** D G Sg S ***********************
-.subckt MSC080SMB120B4 42 221 224 321 PARAMS: GM=1.0 VTO=2.0 TEMP=27
+* Ports: D drain, G gate, S1 Kelvin source, S2 power source.
+* LTspice names pin currents after these ports, for example Ix(U5:D).
+.subckt MSC080SMB120B4 D G S1 S2 PARAMS: GM=1.0 VTO=2.0 TEMP=27
 + DVTO=0 KP0=1 KILIM=1 DKD22=0 RDRIFT=0 RSPKG=0
 *#ASSOC Category=NMOS Symbol=nmos_sic_kelvin_sense
-Rdrift 42 420 {max(RDRIFT,1u)}
+Rdrift D 420 {max(RDRIFT,1u)}
 Rg  220 23 2.7
-Lg  220 221 8n
-Rgd 220 221 2
-Lk  225 224 8n
-Rkd 225 224 2
+Lg  220 G 8n
+Rgd 220 G 2
+Lk  225 S1 8n
+Rkd 225 S1 2
 Rs2 225 32 .007
-Ls  232 321 2n
-Rsd 232 321 2
+Ls  232 S2 2n
+Rsd 232 S2 2
 Rs  232 32 {0.9m+RSPKG}
 .param MDE = 0.147
 XM1 420 23 32 MSCSICFET1200SMB PARAMS: TEMP={TEMP} GM={GM} VTO={VTO+DVTO} MDE={MDE}

@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "hbridge_rel"
 version = "0.1.0"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["numpy"]
 
 [project.optional-dependencies]
 dev = ["pytest"]

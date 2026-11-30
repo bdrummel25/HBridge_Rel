@@ -12,6 +12,7 @@ function raw = readLTspiceRaw(rawFile)
 %     .axis      nPoints x 1 time (s), frequency (Hz) or sweep value
 %     .data      nPoints x nVars (column 1 is the axis); complex for AC data
 %     .nPoints   total points over all steps
+%     .offset    value of the header 'Offset' line (s); already added to the time axis
 %     .stepIdx   nSteps x 2 [first last] row of each .step run
 %     .nSteps
 %
@@ -72,7 +73,7 @@ hl  = strsplit(hdr, char(10));
 raw = struct('title', '', 'date', '', 'plotname', '', 'flags', '', 'command', '', ...
              'varNames', {{}}, 'varTypes', {{}}, 'hasAxis', true, 'axis', [], ...
              'data', [], 'nPoints', 0, 'stepIdx', zeros(0, 2), 'nSteps', 0, 'file', rawFile);
-nVars = NaN; nPts = NaN; iVarHdr = numel(hl) + 1;
+nVars = NaN; nPts = NaN; iVarHdr = numel(hl) + 1; tOffset = 0;
 for i = 1:numel(hl)
     ln = hl{i};
     if startsWith(strtrim(ln), 'Variables:')
@@ -89,6 +90,7 @@ for i = 1:numel(hl)
         case 'command',       raw.command  = kv{2};
         case 'no. variables', nVars = str2double(kv{2});
         case 'no. points',    nPts  = str2double(kv{2});
+        case 'offset',        tOffset = str2double(kv{2});   % start time of saved data (.tran Tstart)
     end
 end
 if isnan(nVars) || isnan(nPts)
@@ -188,11 +190,13 @@ if hasAxis
         data(:, 1) = real(data(:, 1));
     elseif strcmpi(names{1}, 'time')
         data(:, 1) = abs(data(:, 1));   % LTspice flags some compressed points with a negative time
+        if ~isnan(tOffset), data(:, 1) = data(:, 1) + tOffset; end   % LTspice 26 stores time relative to Offset
     end
 end
 
 raw.data    = data;
 raw.nPoints = nPts;
+raw.offset  = tOffset;
 if hasAxis, raw.axis = real(data(:, 1)); end
 
 % ---------- steps ----------

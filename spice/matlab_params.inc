@@ -5,8 +5,6 @@
 .param t_sw=10e-6 t_dead=0.25e-6 t_ps=0 t_rf=10e-9
 * Gate levels (V)
 .param VGS_ON=10 VGS_OFF=-5
-* Initial load currents (A), positive from B to A. Steady state for t_ps=0 and 800 V.
-.param IL1_0=3.76 IL2_0=3.31
 * Transient: stop time, start of saved data, maximum step (s)
 .param t_stop=200e-6 t_save=180e-6 t_max=1e-9
 
