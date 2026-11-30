@@ -16,7 +16,7 @@ The "Notes" column marks details that the session could not confirm.
 | # | Mechanism | Source | Identifier | What to check | Notes | Status |
 |---|---|---|---|---|---|---|
 | 1 | Gate switching | M. W. Feil, K. Waschneck, T. Grasser et al., "Gate Switching Instability in Silicon Carbide MOSFETs—Part I: Experimental," IEEE Trans. Electron Devices, 2024 | DOI 10.1109/TED.2024.3397636 | Cycle exponent, V<sub>GS,off</sub> and undershoot dependence, E<sub>a</sub>, devices tested | | to retrieve |
-| 2 | Gate switching | T. Grasser, M. W. Feil et al., "Gate Switching Instability in Silicon Carbide MOSFETs—Part II: Modeling," IEEE Trans. Electron Devices, 2024 | Same issue as #1 | Model equations and fitted parameters | DOI not confirmed | to retrieve |
+| 2 | Gate switching | T. Grasser, M. W. Feil et al., "Gate Switching Instability in Silicon Carbide MOSFETs—Part II: Modeling," IEEE Trans. Electron Devices 71(7), 4218–4226, 2024 | DOI 10.1109/TED.2024.3397629 | Model equations and fitted parameters | Author order not confirmed | to retrieve |
 | 3 | Gate switching | Infineon, "Guidelines for CoolSiC MOSFET gate drive voltage window," application note, v1.40 | infineon.com | Drift against cycle count and V<sub>GS,off</sub>; semi-empirical model | | to retrieve |
 | 4 | Device data | Microchip, MSC080SMB120B4N datasheet, 2025 | microchip.com | V<sub>GS(th)</sub>, absolute V<sub>GS</sub> (extract shows +21/−10 V), recommended V<sub>GS</sub>, R<sub>th,jc</sub>, V<sub>SD</sub>, I<sub>DSS</sub>, I<sub>GSS</sub>, R<sub>DS,on</sub>(T) | Affects A05, A11, A35 | to retrieve |
 | 5 | Device data | Microchip qualification or reliability report for the MSC080SMB120B4 (HTGB, HTRB, body diode, gate switching) | Request drafted in `docs/correspondence/2026-11-30_microchip_reliability_data_request.md` | Measured drift after qualification stress | May not be public | to retrieve |
@@ -39,7 +39,7 @@ The "Notes" column marks details that the session could not confirm.
 | 17 | Gate switching + drain | "Dynamic Threshold Voltage Drift of Silicon Carbide MOSFET With Drain Stress," IEEE Trans. Electron Devices, 2025 | IEEE Xplore | Drain-stress contribution | Authors not identified | to retrieve |
 | 18 | Static BTI | Puschkarsky, Grasser, Aichinger, Gustin, Reisinger, Waschneck et al., "Review on SiC MOSFETs High-Voltage Device Reliability Focusing on Threshold Voltage Instability," IEEE Trans. Electron Devices 66, 4604, 2019 | IEEE Xplore | Time exponents, recovery, CET maps | | to retrieve |
 | 19 | Static BTI | Aichinger et al., Microelectron. Reliab. 80, 68, 2018 | ScienceDirect | NBTI E<sub>a</sub> of about 1.1 eV; measure-stress-measure method | Title not confirmed; 1.1 eV attribution unconfirmed | to retrieve |
-| 20 | Static BTI | Volosov et al., PBTI on a 650 V ST planar MOSFET, Micromachines 15, 872, 2024 | DOI 10.3390/mi15070872 | E<sub>a</sub> of about 80 meV for the deeper-oxide component; JEP184 method | Title not confirmed | to retrieve |
+| 20 | Static BTI | Volosov et al., "Positive Bias Temperature Instability in SiC-Based Power MOSFETs," Micromachines 15, 872, 2024 | DOI 10.3390/mi15070872; open access PMC11279283 | E<sub>a</sub> of about 80 meV for the deeper-oxide component; JEP184 method | | to retrieve |
 | 21 | Static BTI | "Threshold-voltage bias-instability in SiC MOSFETs: effects of stress temperature and level on oxide charge buildup and recovery," Semicond. Sci. Technol. 37, 075015, 2022 | DOI 10.1088/1361-6641/ac606c | Time exponent 0.03 to 0.09; recovery E<sub>a</sub> of about 0.01 eV | Authors not confirmed | to retrieve |
 | 22 | Static BTI | Lichtenwalner et al., IRPS 2018 (Wolfspeed Gen3 BTI) | IEEE Xplore | Fit 0.148·t<sup>0.119</sup>: units and conditions | Title not confirmed | to retrieve |
 | 23 | Static BTI | D. Gajewski (Wolfspeed), "SiC Power Device Reliability," PowerAmerica WBG short course, 16 November 2021 | poweramericainstitute.org slides | About 0.3 V after 1000 h at +20 V; fit units | Slides, not peer reviewed | to retrieve |
@@ -77,3 +77,62 @@ These sources support physics-based models rather than fitted constants. Entries
 | 48 | SiC defects | T. Kimoto and J. A. Cooper, *Fundamentals of Silicon Carbide Technology*, Wiley, 2014 | Book | Chapters on defects, oxidation and bipolar degradation | to retrieve |
 | 49 | Bipolar | M. Skowronski and S. Ha, "Degradation of hexagonal silicon-carbide-based bipolar devices," J. Appl. Phys. 99, 011101, 2006 | AIP | Foundational REDG review, E<sub>a</sub> of 0.27 eV; also in the notes | to retrieve |
 | 50 | Bipolar | Kimoto et al., review on defect engineering in SiC for high-voltage power devices, Appl. Phys. Express, 2020 | DOI 10.35848/1882-0786/abc787 | Threshold hole density 10<sup>16</sup> cm<sup>-3</sup>; from the notes | to retrieve |
+
+## Priority 4: added from a second search (2026-11-30)
+
+These sources fill gaps in the first list. Several are open access (arXiv, TU Wien, Aalborg, NREL), so they may be quicker to get. The citation details come from search results only.
+
+### Near-interface traps and charge-trapping physics
+
+| # | Topic | Source | Identifier | Why it matters | Notes | Status |
+|---|---|---|---|---|---|---|
+| 51 | Gate switching | Feil et al., recombination-enhanced defect reaction (REDR) model of gate switching instability, IEEE IRPS 2024, pp. 3B.1-1 to 3B.1-7 | DOI 10.1109/IRPS48228.2024.10529465 | Conference version of the GSI model | Title not confirmed | to retrieve |
+| 52 | Gate switching | M. W. Feil, dissertation on radiative and non-radiative recombination behind gate switching instability, TU Wien, 2024 | repositum.tuwien.at | Full derivation of the REDR picture; light emission linked to V<sub>th</sub> recovery | Open access; handle not confirmed | to retrieve |
+| 53 | Gate switching | Aichinger, Feil, Salmen, model for drift under gate switching stress and a spectroscopy method for interface point defects, Key Eng. Mater. 947, 69 | scientific.net KEM.947.69 | Engineering form of the GSI model | Title and year not confirmed | to retrieve |
+| 54 | Gate switching | Feil et al., "Time-Gated Optical Spectroscopy of Field-Effect Stimulated Recombination via Interfacial Point Defects in Fully-Processed Silicon Carbide Power MOSFETs" | arXiv 2404.13463 | Defect identification (donor–acceptor pair recombination, carbon-cluster-like defect) | Open access | to retrieve |
+| 55 | Interface traps | Review of interface traps and near-interface traps in 4H-SiC MOSFETs, Energies 16(4), 1771, 2023 | mdpi.com/1996-1073/16/4/1771 | Classification of interface traps, in-gap NITs and NITs aligned with the conduction band | Open access; authors not confirmed | to retrieve |
+| 56 | Interface traps | "Identification of two trapping mechanisms responsible of the threshold voltage variation in SiO<sub>2</sub>/4H-SiC MOSFETs" | arXiv 2004.14925 | Separates interface states and near-interface oxide traps with cyclic gate stress | Open access | to retrieve |
+| 57 | Interface traps | "Electron trapping at SiO<sub>2</sub>/4H-SiC interface probed by transient capacitance measurements and atomic resolution chemical analysis" | arXiv 2001.04712 | Trap level near the conduction band edge | Open access | to retrieve |
+| 58 | Interface traps | "Impact of the NO annealing duration on the SiO<sub>2</sub>/4H-SiC interface properties in lateral MOSFETs: the energetic profile of the near-interface-oxide traps" | arXiv 2410.21235 | Energy profile of NIOTs against process | Open access | to retrieve |
+| 59 | NMP modeling | Schleich et al., two-state NMP model of PBTI in SiC with defect bands, implemented in Comphy, 2019 conference paper | iue.tuwien.ac.at/pdf/ib_2019/CP2019_Schleich_1.pdf | Trap bands for electron and hole trapping; physics-based BTI | Open access; title not confirmed | to retrieve |
+| 60 | NMP modeling | Tyaginov et al., 2019 conference paper on border traps in lateral 4H-SiC transistors | iue.tuwien.ac.at/pdf/ib_2019/CP2019_Tyaginov_1.pdf | Border traps needed to fit I<sub>D</sub>–V<sub>GS</sub> at low temperature | Open access; title not confirmed | to retrieve |
+| 61 | NMP modeling | Vasilev et al., 2020 conference paper on NMP modeling of hysteresis in 4H-SiC transistors | iue.tuwien.ac.at/pdf/ib_2020/CP2020_Vasilev_1.pdf | Hysteresis from hole capture | Open access; title not confirmed | to retrieve |
+| 62 | NMP modeling | "Physical Modeling of Charge Trapping in 4H-SiC DMOSFET Technologies," IEEE Trans. Electron Devices, 2021 | DOI 10.1109/TED.2021.3092295 | Semi-automatic extraction of defect parameters in the two-state NMP framework | Authors not confirmed | to retrieve |
+| 63 | NMP modeling | Comphy framework with NMP charge trapping of electrons and holes, validated on gate leakage from 80 to 573 K, 2025 preprint | arXiv 2512.02604 | Newest version of the framework | Open access; title not confirmed | to retrieve |
+| 64 | Interface traps | G. Rescher, PhD thesis on threshold-voltage instabilities in SiC MOSFETs, TU Wien | iue.tuwien.ac.at/phd/rescher | Hysteresis, hole capture, measurement methods | Open access | to retrieve |
+
+### Quantization of the inversion layer
+
+| # | Topic | Source | Identifier | Why it matters | Notes | Status |
+|---|---|---|---|---|---|---|
+| 65 | Quantization | Self-consistent Schrödinger–Poisson against charge-sheet modeling of 4H-SiC MOSFETs, with D<sub>it</sub> and threshold extraction, Communications Physics, 2018 | DOI 10.1038/s42005-018-0102-8 | The charge-sheet model offsets the surface potential because it ignores 2D subbands. Directly relevant to trap occupancy in inversion. | Open access; authors not confirmed | to retrieve |
+| 66 | Quantization | "Anomalous conduction band fluctuation in silicon carbide metal-oxide-semiconductor structures revealed by electrical characterization of field effect transistors combined with self-consistent numerical calculations" | arXiv 1904.08574 | Interface states near E<sub>C</sub> explained by fluctuations of the 2D density of states | Open access | to retrieve |
+| 67 | Mobility | "Characterization of 4H-SiC MOSFETs Using First Principles Coulomb Scattering Mobility Modeling and Device Simulation," PhD dissertation, University of Maryland | drum.lib.umd.edu handle 1903/3347 | Coulomb scattering and D<sub>it</sub> extraction | Open access | to retrieve |
+
+### Junction temperature and thermal impedance
+
+| # | Topic | Source | Identifier | Why it matters | Notes | Status |
+|---|---|---|---|---|---|---|
+| 68 | TSEP | "A Guideline for Silicon Carbide MOSFET Thermal Characterization based on Source-Drain Voltage" | arXiv 2211.15174 | Body-diode TSEP, negative gate bias, Z<sub>th</sub> and structure functions | Open access | to retrieve |
+| 69 | TSEP | "Dynamic calibration: How to properly estimate junction temperature in SiC MOSFETs subject to body diode voltage shift" | vde-verlag.de proceedings 456288110 | V<sub>SD</sub> shifts after gate switching corrupt the static calibration | Venue (probably CIPS 2024) not confirmed | to retrieve |
+| 70 | TSEP | Breuer et al., Fraunhofer IISB poster, CIPS 2024 | iisb.fraunhofer.de | Reversible V<sub>SD</sub> shift independent of temperature | Open access | to retrieve |
+| 71 | TSEP | "A High-accuracy Calibration Method of Transient TSEPs for Power Semiconductor Devices" | arXiv 2501.05005 | Calibration for transient measurements | Open access | to retrieve |
+| 72 | TSEP | Wong, Caruso, Ruppert, Iannuzzo, de Doncker, transient thermal measurement of SiC MOSFETs | iris.polito.it | A valid TSEP calibration does not guarantee a reproducible transient thermal measurement | Title not confirmed | to retrieve |
+
+### Lifetime frameworks with aging feedback
+
+| # | Topic | Source | Identifier | Why it matters | Notes | Status |
+|---|---|---|---|---|---|---|
+| 73 | Framework | Ceccarelli, Kotecha, Bahman, Iannuzzo, Mantooth, "Mission-Profile-Based Lifetime Prediction for a SiC MOSFET Power Module Using a Multi-Step Condition-Mapping Simulation Strategy," IEEE Trans. Power Electron. 34(10), 9698–9708, 2019 | DOI 10.1109/TPEL.2019.2893636 | Condition mapping to cover long mission profiles quickly | Accepted version on vbn.aau.dk | to retrieve |
+| 74 | Framework | Ceccarelli et al., "Impact of device aging in the compact electro-thermal modeling of SiC power MOSFETs," Microelectron. Reliab., 2019 | vbn.aau.dk | Aged parameters fed back into an electro-thermal model under a traction mission profile. **This is the closest published analogue to this project's loop.** | Year not confirmed | to retrieve |
+| 75 | Framework | L. Ceccarelli, PhD thesis, Aalborg University | vbn.aau.dk/files/549509445 | Collects 73, 74 and the power-cycling test bench | Open access | to retrieve |
+| 76 | Framework | Mission-profile lifetime estimation of an EV bidirectional DC/DC converter with SiC modules, Aalborg University | vbn.aau.dk (Final_Review_Version_Reliability_IEEE_Journal.pdf) | DC/DC converter close to a DAB | Title not confirmed | to retrieve |
+| 77 | Framework | NREL reports on accelerated aging of SiC MOSFETs under energy profiles | nrel.gov/docs/fy18osti/70550.pdf and 71331.pdf | DOE lab work on V<sub>th</sub> shift under storage-like profiles | Open access; titles not confirmed | to retrieve |
+
+### Measurement methods on the B1505A
+
+| # | Topic | Source | Identifier | Why it matters | Notes | Status |
+|---|---|---|---|---|---|---|
+| 78 | Readout | Keysight, "SiC MOSFET BTI-Vth Measurement for JEP184," application note 3123-1051 | keysight.com | JEP184 tests built into EasyEXPERT group+ on the B1505A | Some regions need a sign-up form | to retrieve |
+| 79 | Readout | Keysight, "SiC MOSFET Vth Measurement for JEP183," application note 3122-2072 | keysight.com | JEP183 V<sub>th</sub> methods on the B1505A | | to retrieve |
+
