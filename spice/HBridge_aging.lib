@@ -2,7 +2,6 @@
 * MSC080SMB120B4 package and MSCSICFET1200SMB die, copied from
 * 11-18-2026_H-Bridge_preliminary.asc and extended with aging parameters.
 * The default value of each aging parameter gives the pristine device.
-* Change from the vendor model, 2026-11-30: one comparison in B1 (see there).
 *
 * Aging parameters
 *   DVTO    V    added to VTO (threshold shift)
@@ -40,12 +39,7 @@ XM1 420 23 32 MSCSICFET1200SMB PARAMS: TEMP={TEMP} GM={GM} VTO={VTO+DVTO} MDE={M
 EfVDS 100 0 value= {V(42,32)}
 EfVGS 101 0 value={V(23,32)-vt}
 EfVGD 102 0 value={V(23,42)-vt}
-* 2026-11-30: the forward condition is v(42,44)>=0 instead of >0. The current is the
-* same everywhere (v(106) is zero at Vds = 0), but an on-state channel now has a
-* nonzero conductance at Vds = 0. With >0, an on device at zero current has no
-* conductance, the operating-point matrix is singular, and the start of the
-* transient can stall.
-B1 42 32  I=mde*((if(v(42,44)>=0 & v(101)>0,v(106),0)) + (if(v(42,44)<0 & v(102)>0,v(104)*v(42,44),0) ))
+B1 42 32  I=mde*((if(v(42,44)>0 & v(101)>0,v(106),0)) + (if(v(42,44)<0 & v(102)>0,v(104)*v(42,44),0) ))
 B2 42 45  I=mde* kd20 * (1-exp(-V(42,32)/kd23))
 Rpwell2 45  32  {1e-2 / MDE}
 Rds 42 32 1G
