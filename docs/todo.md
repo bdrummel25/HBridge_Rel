@@ -1,0 +1,61 @@
+# To-do list
+
+The IDs in brackets refer to `docs/assumptions.md`. Mark an item done with `[x]` and add the date.
+
+## 1. Literature for mechanistic and empirical modeling
+
+Goal: a collection of primary sources for each degradation mechanism. Each number in the model must trace to a source that someone has read in full.
+
+- [ ] **1.1 Retrieve the full texts.** The literature review (`docs/literature_review.md`, in progress) lists the key papers. The cloud session could not open them, because the network blocked the publisher sites. Brian can retrieve them through the Sandia library.
+- [ ] **1.2 Set up the reference library.**
+  - Keep one BibTeX file in the repository: `docs/literature/references.bib`.
+  - Keep one index in the repository: `docs/literature/index.md`. It lists each source by mechanism, with its status (to retrieve, retrieved, numbers checked).
+  - Keep the PDFs outside Git, for example in a shared Sandia folder, because of copyright. The index gives the file name of each PDF.
+- [ ] **1.3 Check every number in the literature review against the full text.** Mark each value as checked, corrected or removed.
+- [ ] **1.4 Cover each mechanism with mechanistic sources, not only fitted constants.**
+  - [ ] Static BTI (PBTI and NBTI). Include near-interface and border-trap models that do not rely on the simple SRH exponential depth dependence. Quantum confinement in inversion and accumulation breaks the Maxwell-Boltzmann picture. [A30, A31, A38]
+  - [ ] Gate switching instability under bipolar gate switching (Feil, Grasser et al., IEEE TED 2024, Parts I and II). [A30, A31]
+  - [ ] Off-state drain bias (HTRB and dynamic reverse bias), including the oxide field over the JFET region in planar devices. [A32]
+  - [ ] Bipolar degradation of the body diode (threshold carrier density, glide activation energy, buffer layers). [A34]
+  - [ ] Hot-carrier degradation in vertical SiC MOSFETs. Confirm whether it matters at the operating point. [A33]
+  - [ ] Package and thermal fatigue, for later power-cycling work. [A39]
+- [ ] **1.5 Collect the standards.** Get AEC-Q101 Rev E, AQG 324 Release 04.1/2025, JEP183A, JEP184 and JEP195. Record the exact test conditions and pass criteria. [A35]
+- [ ] **1.6 Ask Microchip** for the qualification data of the MSC080SMB120B4: HTGB, HTRB, body-diode stress and gate switching stress.
+- [ ] **1.7 Update the law forms in `degradationLaws.m`** from the checked sources, and update the register. The literature review proposes these changes:
+  - a gate switching term driven by the cycle count;
+  - a threshold-based REDG term;
+  - removal or demotion of the HCI term.
+
+## 2. Device measurements to baseline the H-bridge
+
+Goal: a measured starting state for every device and a measured thermal path. Save all data under `measurements/B1505A/` in the layout of its README.
+
+- [ ] **2.1 Fix the readout protocol before the first measurement.** Choose the preconditioning, the sweep step and the readout delay after JEP183A. Use the same protocol for every later readout. [A38]
+- [ ] **2.2 Choose and label the devices.** Four board devices and at least one control device from the same lot. Fill in `measurements/B1505A/devices.csv`.
+- [ ] **2.3 Pristine readout R00 at room temperature on every device.** [A07]
+  - [ ] Transfer curve I<sub>D</sub>–V<sub>GS</sub> at low V<sub>DS</sub>, and at V<sub>GS</sub> = V<sub>DS</sub>.
+  - [ ] Output curves at V<sub>GS</sub> = 10, 15, 18 and 20 V, pulsed at high current.
+  - [ ] Body-diode I<sub>SD</sub>–V<sub>SD</sub> at V<sub>GS</sub> = −5 V, from 10 mA to above 4 A.
+  - [ ] C<sub>iss</sub>, C<sub>oss</sub> and C<sub>rss</sub> against V<sub>DS</sub> up to 800 V. [A08, A37]
+  - [ ] Internal gate resistance from the C<sub>iss</sub> impedance.
+  - [ ] I<sub>DSS</sub> at 800 V with V<sub>GS</sub> = 0 and −5 V. [A32]
+  - [ ] I<sub>GSS</sub> at both gate polarities.
+  - [ ] V<sub>th</sub> hysteresis and subthreshold swing.
+- [ ] **2.4 R00 at about 125 °C on two or three devices, including the control device.** This checks the temperature dependence of the vendor model. [A17]
+- [ ] **2.5 Repeatability.** Measure the control device several times. Its spread sets the noise floor for the Q4 milestone.
+- [ ] **2.6 TSEP calibration.** Body-diode V<sub>SD</sub> at one low current against temperature, at four or five temperatures.
+- [ ] **2.7 Thermal resistance.** Measure R<sub>th</sub> and Z<sub>th</sub> with the TSEP, in free air (hot position) and on the planned heatsink (cool positions). [A10, A11, A14]
+- [ ] **2.8 Fit the model to R00.** Write a MATLAB script that sets the subcircuit parameters of each device from its R00 curves and updates `deviceState.m`. [A07, A16]
+- [ ] **2.9 Measure the load inductors** at 100 kHz: inductance, winding resistance and self-resonance. [A04]
+- [ ] **2.10 Optional: stand-alone stress on spare devices** (HTGB+, HTGB−, HTRB, body-diode current) with log-spaced readouts. This gives first measured constants before the board runs. [A30 to A34]
+
+## 3. Other open items
+
+- [ ] **3.1 Choose the operating point and the stress levels.** The present point gives about 0.58 W in each device and about 24 °C between hot and cool. The Q2 decision point needs at least 50 °C. The expected drift must also exceed the repeatability (2.5) within the test time. [A02 to A05, A10]
+- [ ] **3.2 Correct the gate drive.** The datasheet recommends 15 to 18 V on and −5 V off. The model uses +10 V. [A05]
+- [ ] **3.3 Correct R<sub>th,jc</sub>.** The MSC080SMB120B4 datasheet gives 0.72 K/W typical and 0.93 K/W maximum. [A11]
+- [ ] **3.4 Save the channel current** of each die (`B1` in `MSCSICFET1200SMB`) and use it for the overlap driver. [A37]
+- [ ] **3.5 Answer the kickoff questions** in `docs/kickoff_review.md` section 5: leg phase shift, hardware operating point, gate voltages, hot position and control device.
+- [ ] **3.6 Update `CLAUDE.md`.** Its "Software architecture" section still says that MATLAB scales the device parameters with temperature. The decision of 2026-11-25 replaced that.
+- [ ] **3.7 Run `run_aging.m` with LTspice** and compare it with the stand-in result.
+- [ ] **3.8 Add the board parasitics** after the layout exists, and fit them to the measured waveforms. [A06]
