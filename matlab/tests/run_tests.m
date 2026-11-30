@@ -18,9 +18,11 @@ end
 fx = fullfile(root, 'tests', 'fixtures', 'ltspice26');
 
 tests = {@() testRaw(fx), @() testLog(fx), @() testLogMeasFail(fx), @() testSummary(fx), ...
-         @() testParams(root), @() testRewriteIncludes(), @() testBuildInclude()};
+         @() testParams(root), @() testRewriteIncludes(), @() testBuildInclude(), ...
+         @() testRates(fx), @() testAgingStep(), @() testThermal(fx), @() testAgingRun(fx)};
 names = {'raw reader', 'log reader', 'log with failed .meas', 'run summary vs .meas', ...
-         'parameters vs schematic', 'include rewriting', 'include builder'};
+         'parameters vs schematic', 'include rewriting', 'include builder', ...
+         'damage rates', 'aging step', 'thermal loop (mock simulator)', 'aging loop (mock simulator)'};
 nFail = 0;
 for k = 1:numel(tests)
     try
@@ -114,6 +116,63 @@ txt = ltBuildInclude(struct('t_sw', 10e-6, 'TJ_U5', 125, 'expr', '{2*t_sw}'));
 assert(~isempty(strfind(txt, '.param t_sw=1e-05')), 'numeric value');
 assert(~isempty(strfind(txt, '.param TJ_U5=125')), 'integer value');
 assert(~isempty(strfind(txt, '.param expr={2*t_sw}')), 'expression value');
+end
+
+function testRates(fx)
+r = readLTspiceRaw(fullfile(fx, 'HBridge_aging.raw'));
+dev = deviceState();
+L = degradationLaws();
+R1 = damageRates(hbridgeStress(r, dev), dev, L);
+mech = {'pbti', 'nbti', 'off', 'hci', 'redg'};
+for j = 1:numel(mech)
+    v = [R1.(mech{j})];
+    assert(all(v > 0), [mech{j} ' rate must be positive']);
+    assert(max(v) / min(v) < 1.1, [mech{j} ' rates of the four devices should agree']);
+end
+dev(1).TJ = 75;                                  % a hotter U5 must age faster
+R2 = damageRates(hbridgeStress(r, dev), dev, L);
+assert(R2(1).pbti > 2 * R1(1).pbti && R2(2).pbti == R1(2).pbti, 'Arrhenius factor');
+end
+
+function testAgingStep()
+L = degradationLaws();
+dev = deviceState();
+R = struct('Name', {dev.Name}, 'pbti', 1e-9, 'nbti', 1e-11, 'off', 1e-12, 'hci', 1e-12, 'redg', 1e-12);
+R(1).pbti = 2e-9;
+[dev2, dt, lim] = agingStep(dev, R, L);
+assert(strcmp(lim, 'U5 pbti'), ['limit ' lim]);
+assert(abs(dt - L.step.delta.pbti^3 / 2e-9) < 1e-6 * dt, 'step length');
+assert(abs(dev2(1).DVTO - (L.step.delta.pbti - (1e-11*dt)^(1/3) - (1e-12*dt)^(1/3))) < 1e-12, 'DVTO');
+[dev3, dt3] = agingStep(dev2, R, L);             % second step: power law makes it longer
+assert(dt3 > dt && abs(dev3(1).D.pbti^(1/3) - 2*L.step.delta.pbti) < 1e-12, 'second step');
+end
+
+function testThermal(fx)
+r = readLTspiceRaw(fullfile(fx, 'HBridge_aging.raw'));
+sim = @(ckt, dev) mockSim(r, dev);
+dev = deviceState();
+[dev, out, info] = thermalSolve(sim, hbridgeCircuit(), dev, struct('verbose', false));
+assert(info.converged && ~info.runaway, 'thermal convergence');
+Texp = [dev.Tref] + out.P .* [dev.Rth];
+assert(max(abs([dev.TJ] - Texp)) < 0.2, 'fixed point');
+assert(dev(1).TJ > 45 && dev(1).TJ < 52 && all([dev(2:4).TJ] < 27), 'temperatures');
+end
+
+function testAgingRun(fx)
+r = readLTspiceRaw(fullfile(fx, 'HBridge_aging.raw'));
+sim = @(ckt, dev) mockSim(r, dev);
+[hist, dev] = agingRun(sim, hbridgeCircuit(), deviceState(), degradationLaws(), ...
+                       struct('verbose', false, 'maxIter', 200));
+assert(~isempty(hist(end).eol), 'the loop must reach end of life');
+assert(all(diff([hist.hours]) > 0), 'time must increase');
+assert(~isempty(strfind(hist(end).eol{1}, 'U5')), 'the hot device must fail first');
+assert(dev(1).DVTO > dev(2).DVTO, 'the hot device must drift more');
+end
+
+function out = mockSim(r, dev)
+% Stand-in for hbridgeSimulate: the fixture waveforms, with losses that rise with TJ.
+out.P = 0.577 * (1 + 0.004 * ([dev.TJ] - 27));
+out.stress = hbridgeStress(r, dev);
 end
 
 function net = netMeas()

@@ -1,18 +1,15 @@
 function dev = deviceState()
-%DEVICESTATE  State of the four MOSFETs: position, junction temperature and aging parameters.
+%DEVICESTATE  State of the four MOSFETs: position, thermal path, aging parameters and damage.
 %
 %   dev = deviceState();
-%   dev(1).TJ   = 125;      % U5 runs hot
-%   dev(1).DVTO = 0.12;     % measured threshold shift of U5
+%   dev(1).Rth = 40;        % U5 has no heatsink
 %
 %   This structure is the one place for device parameters. A B1505A readout or a
-%   step of the aging loop changes it, and hbridgeParams writes it to the include
-%   file. Each element is one device. The default values give pristine devices at
-%   27 degC.
+%   step of the aging loop changes it, and hbridgeParams writes the simulation
+%   parameters to the include file. Each element is one device. The IDs in brackets
+%   refer to docs/assumptions.md.
 %
-%   Fields
-%     Name    board position, which is also the instance name in the schematic
-%     Role    'hot', 'cool' or '' (not used by the simulation)
+%   Fields written to the simulation (see HBridge_aging.lib)
 %     TJ      junction temperature passed to the subcircuit TEMP parameter (degC)
 %     DVTO    threshold shift added to VTO (V)
 %     KP0     multiplier on the channel mobility term p0 (-)
@@ -20,10 +17,21 @@ function dev = deviceState()
 %     DKD22   shift of the body-diode knee kd22 (V)
 %     RDRIFT  drain series resistance for drift-region degradation (Ohm)
 %     RSPKG   added power-source package resistance (Ohm)
+%   Other fields
+%     Name    board position, which is also the instance name in the schematic
+%     Role    'hot' or 'cool'
+%     Rth     thermal resistance from junction to the reference point (K/W) [A10, A11]
+%     Tref    temperature of the reference point (degC) [A12]
+%     VTO0    pristine VTO of the subcircuit (V); the subcircuit default is 2.0
+%     D       damage states of the degradation mechanisms (see degradationLaws)
 
 names = {'U5', 'U6', 'U7', 'U8'};
+role  = {'hot', 'cool', 'cool', 'cool'};          % [A13]
+rth   = [40, 1.5, 1.5, 1.5];                      % K/W [A10, A11]
+D0 = struct('pbti', 0, 'nbti', 0, 'off', 0, 'hci', 0, 'redg', 0);
 for k = numel(names):-1:1
-    dev(k) = struct('Name', names{k}, 'Role', '', 'TJ', 27, 'DVTO', 0, 'KP0', 1, ...
-                    'KILIM', 1, 'DKD22', 0, 'RDRIFT', 0, 'RSPKG', 0);
+    dev(k) = struct('Name', names{k}, 'Role', role{k}, 'TJ', 27, 'DVTO', 0, 'KP0', 1, ...
+                    'KILIM', 1, 'DKD22', 0, 'RDRIFT', 0, 'RSPKG', 0, ...
+                    'Rth', rth(k), 'Tref', 25, 'VTO0', 2.0, 'D', D0);
 end
 end

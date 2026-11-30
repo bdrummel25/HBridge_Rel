@@ -21,9 +21,7 @@ function S = hbridgeRunSummary(raw, tsw, vthSplit)
 %                                  IdAtTurnOff (vector)
 
 if nargin < 3 || isempty(vthSplit), vthSplit = 2.0; end
-nets = struct('Name', {'U5', 'U6', 'U7', 'U8'}, ...
-              'D',  {'vdc', 'a', 'vdc', 'b'}, 'G', {'g5', 'g6', 'g7', 'g8'}, ...
-              'S1', {'s5', 's6', 's7', 's8'}, 'S2', {'a', 'nbus', 'b', 'nbus'});
+nets = hbridgeNets();
 
 [il1, t] = ltTrace(raw, 'I(L1)');
 V = @(n) ltTrace(raw, ['V(' n ')']);

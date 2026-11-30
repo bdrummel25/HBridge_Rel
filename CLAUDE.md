@@ -43,6 +43,10 @@ These decisions take precedence over older text in this file and in `docs/`.
 - The parameter-to-observable map from the PDF is as follows. `VTO` sets V<sub>th</sub>. `GM`, `p0`, `ILIM` and `q1` to `q6` set g<sub>m</sub> and R<sub>DS,on</sub>. `kd22` and `kd23` set the body-diode V<sub>f</sub>. `Rs` and `Rs2` set the package resistance.
 - The subcircuit already scales with `TEMP`. Do not also apply MATLAB temperature scaling to the same parameters, or the temperature effect counts twice. Pass each switch its own `TEMP` value instead.
 
+## Assumptions
+
+`docs/assumptions.md` lists every assumed value with an ID, its basis, the file that uses it and how to correct it on the board. When code adds or changes an assumed value, add or update its row and cite the ID in a code comment, for example `[A10]`. Do not present results that depend on an assumed value as measured or validated.
+
 ## Differences between the input files (unresolved)
 
 - The Word document describes a 3.3 kV device in a DAB. The schematic and this year's hardware use the 1.2 kV `MSC080SMB120B4` in an H-bridge.

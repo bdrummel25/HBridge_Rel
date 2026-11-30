@@ -1,0 +1,59 @@
+function [hist, dev] = agingRun(simFcn, ckt, dev, L, opt)
+%AGINGRUN  Closed aging loop: thermal solve, damage rates, adaptive step, repeat.
+%
+%   [hist, dev] = agingRun(simFcn, ckt, dev, L)
+%
+%   SIMFCN(ckt, dev) runs one simulation and returns a structure with fields
+%   P (1 x 4 losses, W) and stress (see hbridgeStress). hbridgeSimulate is the
+%   LTspice version. Each iteration:
+%     1. thermalSolve finds consistent junction temperatures at the present damage;
+%     2. damageRates evaluates the laws on the waveforms at those temperatures;
+%     3. checkEndOfLife stops the loop if a device has reached a limit;
+%     4. agingStep advances all damage states by the adaptive step.
+%   HIST has one element per iteration, with the time in hours, the device states,
+%   the losses, the rates and the mechanism that limited the step.
+%
+%   opt.maxIter (60), opt.stop ('first': stop at the first device at end of life;
+%   'all': stop when every device has reached a limit), opt.thermal (thermalSolve
+%   options), opt.verbose (true)
+
+if nargin < 5, opt = struct(); end
+def = struct('maxIter', 60, 'stop', 'first', 'thermal', struct(), 'verbose', true);
+fn = fieldnames(def);
+for k = 1:numel(fn)
+    if ~isfield(opt, fn{k}), opt.(fn{k}) = def.(fn{k}); end
+end
+opt.thermal.verbose = opt.verbose;
+dev = applyDamage(dev, L);
+tHours = 0;
+hist = struct('hours', {}, 'dev', {}, 'P', {}, 'R', {}, 'limit', {}, 'eol', {}, 'thermal', {});
+for m = 1:opt.maxIter
+    if opt.verbose, fprintf('Iteration %d, t = %.1f h\n', m, tHours); end
+    [dev, out, th] = thermalSolve(simFcn, ckt, dev, opt.thermal);
+    R = damageRates(out.stress, dev, L);
+    eol = checkEndOfLife(dev, L);
+    if th.runaway, eol{end+1} = 'thermal runaway'; end %#ok<AGROW>
+    h = struct('hours', tHours, 'dev', dev, 'P', out.P, 'R', R, 'limit', '', ...
+               'eol', {eol}, 'thermal', th);
+    if isEndOfLife(eol, dev, opt.stop)
+        hist(end+1) = h; %#ok<AGROW>
+        if opt.verbose, fprintf('End of life: %s\n', strjoin(eol, '; ')); end
+        return
+    end
+    [dev, dt, lim] = agingStep(dev, R, L);
+    h.limit = lim;
+    hist(end+1) = h; %#ok<AGROW>
+    tHours = tHours + dt / 3600;
+    if opt.verbose
+        fprintf('  step %.1f h set by %s; DVTO %s V, KP0 %s, RDRIFT %s mOhm\n', dt/3600, lim, ...
+            mat2str([dev.DVTO], 3), mat2str([dev.KP0], 4), mat2str(1e3*[dev.RDRIFT], 3));
+    end
+end
+end
+
+function tf = isEndOfLife(eol, dev, mode)
+if isempty(eol), tf = false; return; end
+if strcmpi(mode, 'first'), tf = true; return; end
+hit = cellfun(@(s) strtok(s), eol, 'UniformOutput', false);
+tf = all(ismember({dev.Name}, hit)) || any(strcmp(eol, 'thermal runaway'));
+end
