@@ -41,3 +41,42 @@ Retrieved. It estimates the lifetime of a SiC DC/DC converter from package wear-
 ### Entry 54: Feil et al., arXiv 2404.13463v1
 
 Retrieved. It is a mechanistic source: light emission during gate switching from recombination at interfacial point defects. It gives no constants for the model. It belongs with entries 1, 2 and 51 to 53 for a physics-based gate-switching model.
+
+## 2026-11-30: entries 1 and 2 (Feil et al. and Grasser et al., IEEE TED 71(7), 2024)
+
+### Devices and method (Part I)
+
+- The devices are Infineon packaged test structures of single-sided **trench** SiC MOSFETs with the channel on the a-plane. The gate capacitance is 0.31 nF, chosen so that the gate switches cleanly.
+- During gate switching stress, drain and source are grounded. The papers therefore contain no drain-stress data.
+- V<sub>th</sub> is read at I<sub>DS</sub> = 1 mA and V<sub>DS</sub> = 0.5 V with a feedback loop. A reference of 50 gate pulses before each readout removes the hysteresis, so the reported drift is the more permanent part.
+
+### Findings that confirm the review
+
+1. **Cycle count.** The total drift is ΔV<sub>th,BTI</sub>(t<sub>stress</sub>) + ΔV<sub>th,GSI</sub>(n), with n = t<sub>stress</sub>·f<sub>sw</sub>. The GSI part depends only on n. No significant duty-cycle dependence has been reported.
+2. **Exponent close to 1** before saturation. The drift then saturates, and at V<sub>H</sub> = 25 V it reverses.
+3. **Undershoots count.** An undershoot of about 200 ns to −10 V in each period, during a low level of −3 V, gave the same drift as a low level of −10 V. Its position within the low phase did not matter. The stress vector must therefore record the minimum V<sub>GS</sub> of each period, not the nominal low level.
+4. **Recombination mechanism.** The bias, transition-time and temperature dependences match charge pumping. Part II models GSI as recombination-enhanced defect reactions.
+
+### Findings that correct or add to the review
+
+1. **Activation energy.** The review quotes an activation energy of about 1.5 to 2.4 eV for GSI. Part I gives about **2 eV for the annealing** of GSI at V<sub>GS</sub> = 0, which corresponds to a recovery time constant of about 10<sup>22</sup> s at room temperature and 2×10<sup>5</sup> s at 600 K. This is not an activation energy of the growth. For the growth, Part I observed **no significant temperature dependence** from 30 to 175 °C in these devices. It also states that the temperature dependence differs between devices in other studies: some drift more at high temperature, others less.
+2. **Onset of GSI.** GSI appears only when the low level is below about **−3 V**, so that the interface goes into accumulation. The high level must reach inversion. The H-bridge uses −5 V, so GSI is active. A low level at or above −3 V would suppress it in these trench devices. The onset for the planar MSC080SMB120B4 is not known.
+3. **Transition times.** A longer **rise** time reduced the drift. The fall time had no effect in these devices. Other studies report dependence on both.
+4. **Nature of the damage.** GSI does not create fixed charge. It creates acceptor-like interface defects with levels close to E<sub>C</sub>. These charge in the weak-to-strong inversion range and stretch the C–V curve, instead of shifting it rigidly. In the subcircuit, a rigid `DVTO` shift is therefore only an approximation. The change of the transfer-curve shape near threshold would need a further parameter (see A07 and the note on the subthreshold slope in the kickoff review).
+
+### The Part II model
+
+- Defects A are pumped by recombination and release a species X. X first activates site B (B<sub>0</sub> → B) and then deactivates it (B → B<sub>2</sub>). This competition gives saturation and reversal. A simple A → B conversion cannot reproduce the observed earlier saturation at stronger stress.
+- Rate equations (Part II, Eqs. 19 to 22): dA/dn = −cA, dB<sub>0</sub>/dn = −k<sub>1</sub>B<sub>0</sub>X, dB/dn = k<sub>1</sub>B<sub>0</sub>X − k<sub>2</sub>BX, dX/dn = cA − k<sub>1</sub>B<sub>0</sub>X − k<sub>2</sub>BX.
+- Closed-form result (Eqs. 24 to 27): B(n, c) = B<sub>t</sub>/(r − 1)·[f(R, n, c) − f(rR, n, c)], with f(ρ, n, c) = exp(−ρ(1 − exp(−cn))), R = A<sub>t</sub>/B<sub>t</sub> and r = k<sub>2</sub>/k<sub>1</sub>. For small n, B ≈ A<sub>t</sub>·c·n, which gives the exponent of 1.
+- log(c) is normally distributed with width σ<sub>c</sub>. Eq. 31 gives an approximation of the integral over this distribution.
+- One parameter set fits all data with V<sub>H</sub> ≤ 20 V when only A<sub>t</sub> changes with V<sub>H</sub>/V<sub>L</sub>. The text lists "A<sub>t</sub> = 9.4×10<sup>11</sup> cm<sup>-2</sup>, c<sub>0</sub> = 4.2×10<sup>-13</sup> s<sup>-1</sup>, σ<sub>c</sub> = 2.45" and then says that A<sub>t</sub> depends on bias (Fig. 13). The first value is probably B<sub>t</sub>. The extracted text is ambiguous, so check the printed page before using it. The fit used A<sub>t</sub> = 2·B<sub>t</sub> and r ≈ 10 as a conservative choice.
+- The V<sub>H</sub> = 25 V data could not be fitted with the same parameters. The authors attribute this to a change of the interface electrostatics above 20 V.
+
+### Consequences for the model and the experiment
+
+1. Use the Part II form, or the simpler stretched exponential of entry 15, for the gate-switching term. Both saturate. A plain power law in n does not.
+2. Drive the term with the cycle count and the **minimum V<sub>GS</sub> per period**. Do not add an Arrhenius factor to it.
+3. Add the onset of about −3 V as a threshold, and measure it for this planar device.
+4. **Experiment design.** V<sub>GS,off</sub> is a control lever. One device driven with V<sub>GS,off</sub> ≥ −3 V would show BTI without GSI, while the others show both. This would separate the two mechanisms. Add it to to-do item 3.1.
+5. The constants in Part II come from trench test structures. They do not transfer to the planar MSC080SMB120B4 without a fit.
