@@ -1,0 +1,71 @@
+* HBridge_aging.lib
+* MSC080SMB120B4 package and MSCSICFET1200SMB die, copied from
+* 11-18-2026_H-Bridge_preliminary.asc and extended with aging parameters.
+* The default value of each aging parameter gives the pristine device.
+*
+* Aging parameters
+*   DVTO    V    added to VTO (threshold shift)
+*   KP0     -    multiplies p0 (channel mobility, linear region, RDS,on)
+*   KILIM   -    multiplies ILIM (saturation current limit)
+*   DKD22   V    added to kd22 (body-diode knee, shifts Vf at constant current)
+*   RDRIFT  Ohm  drain series resistance (drift degradation, affects channel and diode)
+*   RSPKG   Ohm  added to the power-source resistance Rs (package degradation)
+
+*********************** D G Sg S ***********************
+.subckt MSC080SMB120B4 42 221 224 321 PARAMS: GM=1.0 VTO=2.0 TEMP=27
++ DVTO=0 KP0=1 KILIM=1 DKD22=0 RDRIFT=0 RSPKG=0
+*#ASSOC Category=NMOS Symbol=nmos_sic_kelvin_sense
+Rdrift 42 420 {max(RDRIFT,1u)}
+Rg  220 23 2.7
+Lg  220 221 8n
+Rgd 220 221 2
+Lk  225 224 8n
+Rkd 225 224 2
+Rs2 225 32 .007
+Ls  232 321 2n
+Rsd 232 321 2
+Rs  232 32 {0.9m+RSPKG}
+.param MDE = 0.147
+XM1 420 23 32 MSCSICFET1200SMB PARAMS: TEMP={TEMP} GM={GM} VTO={VTO+DVTO} MDE={MDE}
++ KP0={KP0} KILIM={KILIM} DKD22={DKD22}
+.ends
+
+.SUBCKT MSCSICFET1200SMB 42 23 32 PARAMS: TEMP=27 GM=1 VTO=3 MDE=1 KP0=1 KILIM=1 DKD22=0
+.param VER = 2026.5
+.param REF=44742.11
+* Mod 12.8.24 for Qgs
+.param vt = {VTO - TEMP*0.5/150}
+EfVDS 100 0 value= {V(42,32)}
+EfVGS 101 0 value={V(23,32)-vt}
+EfVGD 102 0 value={V(23,42)-vt}
+B1 42 32  I=mde*((if(v(42,44)>0 & v(101)>0,v(106),0)) + (if(v(42,44)<0 & v(102)>0,v(104)*v(42,44),0) ))
+B2 42 45  I=mde* kd20 * (1-exp(-V(42,32)/kd23))
+Rpwell2 45  32  {1e-2 / MDE}
+Rds 42 32 1G
+Vgd 48 23 0
+Cgd 42 48 {1e-12*MDE}
+Fgd 42 23 VALUE = {if(v(42,23)<0, i(Vgd)*2200, i(Vgd)*((2200+50*V(42,23)**2)/(1+.26*v(42,23)**2.35)))}
+Rgd 23 42 1G
+Rgs 23 32 1G
+Cgs 23 32 {6.5e-9*MDE}
+Vds 49 44 0
+Cds 42 49 {1e-12*MDE}
+Fds 42 44 VALUE = {if(v(42,32)<0, i(Vds)*4e3, i(Vds)*((4e3+200*V(42,32)**2)/(1+.037*v(42,32)**2.45)))}
+Rpwell 44  32  {1e-2 / MDE}
+.param kd22 = {2.79-0.0016*TEMP+DKD22}
+.param kd23 = {0.480/2.606}
+.param kd20 = {exp(-kd22/kd23)}
+.param q1 = 0.009208
+.param q2 = -0.0018499
+.param q3 = -0.0166532
+.param q4 = 0.0015427
+.param q5 = 4.54065e-5
+.param q6 = 4.54065e-5 * 4
+.param p0 = {KP0*950/(0.00031*TEMP**2+10.3)}
+Emap2 110 0 value = {v(101)*v(101)*(q1+q2*v(101)+q6*v(101)*v(101))
++/(1+v(101)*v(101)*(q3+q4*v(101)+q5*v(101)*v(101)))}
+.param ILIM = {KILIM*850*(1 - 1.2e-3 * TEMP)*GM}
+Efb 106 0 value = {(v(100)*p0*ILIM*v(110))/(v(100)*p0+ILIM)}
+Emap3 104 0 value = {p0*v(102)*v(102)*(q1+q2*v(102)+q6*v(102)*v(102))
++/(1+v(102)*v(102)*(q3+q4*v(102)+q5*v(102)*v(102)))}
+.ends
