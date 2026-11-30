@@ -151,8 +151,9 @@ classdef LTspiceSim < handle
                 error('LTspiceSim:incomplete', ['The log does not report completion, so the ' ...
                     'run stopped early: %s'], f.log);
             end
-            if obj.Verbose && ~isempty(lg.opNote) && isempty(strfind(lower(lg.opNote), 'direct'))
-                fprintf('LTspice: %s\n', lg.opNote);
+            if obj.Verbose && ~isempty(lg.opWarnings)
+                fprintf(['LTspice: %s (%d convergence messages before that; see ' ...
+                    'res.log.opWarnings)\n'], lg.opNote, numel(lg.opWarnings));
             end
 
             raw = [];

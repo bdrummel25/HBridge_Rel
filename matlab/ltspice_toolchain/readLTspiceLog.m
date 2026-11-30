@@ -19,6 +19,8 @@ function lg = readLTspiceLog(logFile, netText)
 %     .completed  true if the log reports a total elapsed time
 %     .opFound    false if LTspice reports that no method found the operating point
 %     .opNote     the log line that names the method that found the operating point
+%     .opWarnings convergence messages of the operating-point search when the search
+%                 succeeded (these are not repeated in .warnings)
 %     .text       full log text
 
 if nargin < 2, netText = ''; end
@@ -32,7 +34,7 @@ L = strsplit(txt, char(10));
 
 lg = struct('meas', struct(), 'measText', struct(), 'failed', {{}}, 'steps', [], ...
             'nSteps', 1, 'warnings', {{}}, 'errors', {{}}, 'completed', false, ...
-            'opFound', true, 'opNote', '', 'text', txt);
+            'opFound', true, 'opNote', '', 'opWarnings', {{}}, 'text', txt);
 
 [defNames, defWhen] = measDefs(netText);
 haveDefs = ~isempty(defNames);
@@ -171,7 +173,7 @@ for k = 1:numel(L)
     if ~isempty(nm) && any(strcmp(nm{1}, measLower)), continue; end
     if ~isempty(regexp(lnl, opPat, 'once'))
         if lg.opFound
-            lg.warnings{end+1} = ln;
+            lg.opWarnings{end+1} = ln;
         else
             lg.errors{end+1} = ln;
         end

@@ -49,7 +49,7 @@ lg = readLTspiceLog(fullfile(fx, 'HBridge_aging.log'), netMeas());
 assert(isempty(lg.errors), ['unexpected errors: ' strjoin(lg.errors, ' | ')]);
 assert(lg.completed && lg.opFound, 'completion or operating point');
 assert(~isempty(strfind(lower(lg.opNote), 'source stepping')), 'operating point note');
-assert(numel(lg.warnings) >= 11, 'singular-matrix lines should be warnings');
+assert(numel(lg.opWarnings) >= 11 && isempty(lg.warnings), 'singular-matrix lines should be operating-point warnings');
 assert(abs(lg.meas.P_avg5 - 0.576886308055) < 1e-9, 'P_avg5');
 assert(abs(lg.meas.eff - 98.8151555267) < 1e-7, 'eff');
 assert(isnan(lg.meas.IL1_start) && any(strcmpi(lg.failed, 'il1_start')), 'failed measurement');
