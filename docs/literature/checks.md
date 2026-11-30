@@ -80,3 +80,65 @@ Retrieved. It is a mechanistic source: light emission during gate switching from
 3. Add the onset of about −3 V as a threshold, and measure it for this planar device.
 4. **Experiment design.** V<sub>GS,off</sub> is a control lever. One device driven with V<sub>GS,off</sub> ≥ −3 V would show BTI without GSI, while the others show both. This would separate the two mechanisms. Add it to to-do item 3.1.
 5. The constants in Part II come from trench test structures. They do not transfer to the planar MSC080SMB120B4 without a fit.
+
+## 2026-11-30: files from the zip
+
+### Entry 4: MSC080SMB120B4N datasheet (DS00005733C, 2025)
+
+| Quantity | Datasheet value | Effect on this project |
+|---|---|---|
+| V<sub>GS</sub> absolute maximum | +21 / −10 V (transient +23 / −12 V) | Limits for the readout conditioning pulse and for gate stress tests |
+| Recommended V<sub>GS</sub> | +15 to +18 V on, −5 V off | **A05 is in conflict.** The model drives +10 V. |
+| R<sub>DS(on)</sub> | 80 mΩ typical, 107 mΩ maximum at +18 V, 6 A; 98 mΩ at +15 V; 132 mΩ at +18 V and 175 °C | A35 uses 80 mΩ, which applies only at +18 V |
+| V<sub>GS(th)</sub> | 1.9 / 3.0 / 5.0 V at V<sub>GS</sub> = V<sub>DS</sub>, 0.75 mA; minimum 1.5 V at V<sub>DS</sub> = 960 V | Wide spread between parts. Supports per-device R00 fits (A07). |
+| I<sub>DSS</sub> | 0.02 µA typical, 3.75 µA maximum at 1200 V; 0.30 µA at 175 °C | Baseline for A32 |
+| I<sub>GSS</sub> | ±100 nA maximum at +21 / −10 V | Baseline for gate-oxide checks |
+| R<sub>θJC</sub> | 0.72 K/W typical, 0.93 K/W maximum | **A11 corrected** |
+| T<sub>J</sub> | −55 to 175 °C | A35 confirmed |
+| C<sub>iss</sub>, C<sub>oss</sub>, C<sub>rss</sub> | 884, 41 and 3.0 pF at 1000 V | Check of the die model capacitances |
+| Q<sub>G</sub> | 34 nC at +18/−5 V | Gate-drive design |
+| Internal gate resistance | 2.7 Ω at 1 MHz | Matches `Rg` = 2.7 Ω in the subcircuit |
+| V<sub>SD</sub> | 3.5 V at 6 A, V<sub>GS</sub> = 0; 3.9 V typical, 5.0 V maximum at 6 A, V<sub>GS</sub> = −5 V | Check of the body-diode model (`kd22`) |
+| Q<sub>rr</sub>, t<sub>rr</sub> | 70 nC, 22 ns at 20 A | |
+| Qualification | MSC080SMB120B4N is "Industrial"; MSC080SMB120B4NVAO is AEC-Q101 | Ask Microchip for the AEC-Q101 data of the VAO part (entry 5) |
+
+The active die area is not in the datasheet. Entry 5 still asks for it.
+
+### Entry 10: AEC-Q101 Rev E (March 1, 2021)
+
+- **Failure criterion (§2.4b):** a part fails if it does not remain within ±20 % of the initial reading of each test after the stress. For leakage below 100 nA, tester accuracy may prevent a comparison with the initial reading.
+- **HTRB (B1):** 1000 h at the maximum specified DC reverse voltage, with the junction temperature adjusted to avoid thermal runaway. Remove the bias only after cooling to 30 ± 5 °C if the technology shows relaxation. 77 parts per lot, zero failures.
+- **HTGB (B2):** 1000 h at T<sub>J(max)</sub> with the gate at 100 % of the maximum gate-voltage rating, part biased off. Three lots positive and three lots negative for a new technology. The duration can be reduced to 500 h by raising T<sub>J</sub> by 25 °C. 77 parts per lot, zero failures.
+- **Correction:** the literature review quotes a criterion of 5× the initial leakage. That criterion is not in the Rev E base document. It may come from another document or from a user specification.
+
+### Entry 6: JEDEC JEP183A (January 2023)
+
+- **Conditioning pulse:** a positive gate pulse before each V<sub>T</sub> measurement, and also before an output characteristic or R<sub>ON</sub> measurement. "A common practice … is simply to use the maximum rating of V<sub>GS</sub> for 100 ms." For this device that is +21 V. Check that the pulse width gives a stable V<sub>T</sub>, because the required width changes with temperature.
+- **Recommended intervals:** conditioning time 1 to 100 ms; float time between conditioning and measurement < 10 ms (sweep method); measurement time < 10 ms per step. Keep all intervals the same across the whole study.
+- **Sweep step:** small, for example 0.1 V.
+- Three methods: a gate sweep at fixed V<sub>DS</sub>, and two methods with gate and drain shorted (V<sub>T(GDS)</sub>).
+
+This sets to-do item 2.1 (readout protocol).
+
+### Entry 8: JEDEC JEP195 (February 2023)
+
+- Defines a critical negative gate voltage V<sub>GScrit</sub>. Below it, GSI can exceed BTI. V<sub>GScrit</sub> depends on the device and technology.
+- Defines the minimum gate voltage including undershoot as the relevant low level.
+- States that, according to the literature then available, the applied V<sub>DS</sub> plays no role in GSI, and that this must be verified for each technology. This is relevant to the open drain-stress question (entries 16 and 17 report the opposite for converter operation).
+- GSI is typically positive, independent of the duty cycle and of frequency up to 2 MHz, and does not affect drain or gate leakage.
+- Recommends a brief initial stress or conditioning of about 100 ms before the first V<sub>T</sub>, for better extrapolation.
+
+### Entry 3: Infineon AN2018-09, revision 1.5
+
+The literature review cited revision 1.40. The retrieved file is revision 1.5. It gives the allowed turn-off voltage including undershoot as a function of the turn-on voltage, and the relative R<sub>DS(on)</sub> drift against the cycle count from a predictive model. It does not give V<sub>th</sub> drift in mV. These numbers apply to Infineon devices only.
+
+### Other files
+
+Entries 51, 56, 57, 58, 65, 66, 68, 70, 71, 72 and 74 are retrieved, and their citations are corrected in the index. Two new files are entries 90 and 91. The co-author of entry 74 is Bahman (the paper), not Kotecha (the thesis list).
+
+The JEDEC files carry a download licence for Brian. Do not put them in the repository or share them.
+
+### Still missing from Priority 1
+
+- Entry 5: Microchip qualification data. The request is drafted.
+- Entry 9: AQG 324 Release 04.1/2025.
