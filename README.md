@@ -15,7 +15,7 @@ MATLAB drives LTspice in batch mode. MATLAB writes the device parameters, runs t
 - `runs/` receives the LTspice batch outputs. Git ignores its contents.
 - `results/` receives figures and `.mat` files. Git ignores its contents.
 - `input/` contains the original files for reference. Do not edit them.
-- `docs/` contains the project overview, the pre-proposal text, the kickoff review, the register of assumptions (`docs/assumptions.md`) and the to-do list (`docs/todo.md`).
+- `docs/` contains the project overview, the pre-proposal text, the kickoff review, the register of assumptions (`docs/assumptions.md`), the to-do list (`docs/todo.md`) and the description of the degradation mechanisms (`docs/degradation_mechanisms.md`).
 - `python/` contains Python prototypes.
 - `CLAUDE.md` contains the instructions for Claude Code.
 
