@@ -39,7 +39,7 @@ These decisions take precedence over older text in this file and in `docs/`.
 - **MATLAB is the primary language.** MATLAB drives LTspice and holds the production code in `matlab/`.
 - **Python is for prototypes only.** Python code is in `python/`. Python can run LTspice in batch mode in the same way as MATLAB. Port a prototype to MATLAB when it works.
 - **Aging enters the model through the open subcircuit parameters.** The schematic uses the open `MSC080SMB120B4` and `MSCSICFET1200SMB` subcircuits. Aging changes their parameters directly, as `input/docs/Parameter_Explanation_1.pdf` describes. The external terminal parts in `input/docs/LocusAwareModel_DAB.docx` are not used for this device.
-- This decision replaces the VDMOS approach in `matlab/ltspice_toolchain/` (`sicBaseParams.m`, `sicDeviceAtTemp.m`, `vdmosModelCard.m`). Those files must be adapted to write subcircuit parameters.
+- This decision replaces the VDMOS approach. The VDMOS files were removed on 2026-11-30. `matlab/framework/deviceState.m` holds the device parameters, and `hbridgeParams.m` writes them as subcircuit parameters.
 - The parameter-to-observable map from the PDF is as follows. `VTO` sets V<sub>th</sub>. `GM`, `p0`, `ILIM` and `q1` to `q6` set g<sub>m</sub> and R<sub>DS,on</sub>. `kd22` and `kd23` set the body-diode V<sub>f</sub>. `Rs` and `Rs2` set the package resistance.
 - The subcircuit already scales with `TEMP`. Do not also apply MATLAB temperature scaling to the same parameters, or the temperature effect counts twice. Pass each switch its own `TEMP` value instead.
 
@@ -50,7 +50,7 @@ These decisions take precedence over older text in this file and in `docs/`.
 
 ## Tools in the cloud session
 
-The Claude Code cloud container runs Linux. It does not have MATLAB or LTspice. Claude cannot run either program there. Claude must give Brian exact commands to run on his Windows computer, or the session must connect to his computer.
+The Claude Code cloud container runs Linux. It does not have MATLAB or LTspice. Claude cannot run either program there. Claude must give Brian exact commands to run on his Windows computer, or the session must connect to his computer. Claude can install GNU Octave (`apt-get install -y octave`) and run `matlab/tests/run_tests.m`, which tests the readers and helper functions against real LTspice 26 files in `tests/fixtures/`. Octave cannot run `LTspiceSim`.
 
 ## Inputs Brian provides (in `input/`)
 

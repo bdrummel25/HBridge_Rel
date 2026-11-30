@@ -17,6 +17,8 @@ function lg = readLTspiceLog(logFile, netText)
 %     .warnings   cellstr of warning-like log lines
 %     .errors     cellstr of fatal-looking log lines
 %     .completed  true if the log reports a total elapsed time
+%     .opFound    false if LTspice reports that no method found the operating point
+%     .opNote     the log line that names the method that found the operating point
 %     .text       full log text
 
 if nargin < 2, netText = ''; end
@@ -29,7 +31,8 @@ txt = strrep(txt, char(13), '');
 L = strsplit(txt, char(10));
 
 lg = struct('meas', struct(), 'measText', struct(), 'failed', {{}}, 'steps', [], ...
-            'nSteps', 1, 'warnings', {{}}, 'errors', {{}}, 'completed', false, 'text', txt);
+            'nSteps', 1, 'warnings', {{}}, 'errors', {{}}, 'completed', false, ...
+            'opFound', true, 'opNote', '', 'text', txt);
 
 [defNames, defWhen] = measDefs(netText);
 haveDefs = ~isempty(defNames);
@@ -143,25 +146,43 @@ while k <= numel(L)
 end
 
 % ---------- warnings / errors ----------
+% Convergence messages during the operating-point search (singular matrix, failed
+% Gmin or source stepping) are warnings when LTspice later reports that it found the
+% operating point. They are errors only when no method succeeded.
+lowTxt = lower(txt);
+lg.opFound = ~isempty(strfind(lowTxt, 'succeeded in finding the operating point')) || ...
+             isempty(strfind(lowTxt, 'failed to find operating point'));
+lg.opNote = '';
 measLower = lower(defNames);
-fatalPat = ['(\<error|singular matrix|time ?step too small|aborted|can''t find|cannot find|' ...
+fatalPat = ['((^|\W)error|time ?step too small|aborted|can''t find|cannot find|not found|' ...
             'could not open|unknown subcircuit|undefined)'];
+opPat    = '(singular matrix|failed to find operating point|stepping failed|early termination)';
 warnPat  = '(warning|unknown|questionable|ignor|floating|not converge|less than two connections)';
 for k = 1:numel(L)
     ln = strtrim(L{k});
     if isempty(ln), continue; end
     lnl = lower(ln);
-    if contains(lnl, 'total elapsed time'), lg.completed = true; continue; end
+    if ~isempty(strfind(lnl, 'total elapsed time')), lg.completed = true; continue; end
+    if ~isempty(strfind(lnl, 'succeeded in finding the operating point')), lg.opNote = ln; continue; end
     if startsWith(lnl, 'circuit:') || startsWith(lnl, '.step') || startsWith(lnl, 'measurement')
         continue
     end
     nm = regexp(lnl, '^([a-z_]\w*)\s*[:=]', 'tokens', 'once');
     if ~isempty(nm) && any(strcmp(nm{1}, measLower)), continue; end
-    if ~isempty(regexp(lnl, fatalPat, 'once'))
+    if ~isempty(regexp(lnl, opPat, 'once'))
+        if lg.opFound
+            lg.warnings{end+1} = ln;
+        else
+            lg.errors{end+1} = ln;
+        end
+    elseif ~isempty(regexp(lnl, fatalPat, 'once'))
         lg.errors{end+1} = ln;
     elseif ~isempty(regexp(lnl, warnPat, 'once'))
         lg.warnings{end+1} = ln;
     end
+end
+if ~lg.opFound
+    lg.errors{end+1} = 'LTspice did not find the DC operating point.';
 end
 end
 
@@ -193,8 +214,8 @@ for k = 1:numel(nl)
     end
     body = upper(tok{1});
     names{end+1} = nm; %#ok<AGROW>
-    isWhen(end+1) = ~isempty(regexp(body, '\<WHEN\>', 'once')) && ...
-                    isempty(regexp(body, '\<(FIND|DERIV)\>', 'once')); %#ok<AGROW>
+    isWhen(end+1) = ~isempty(regexp(body, '(^|\W)WHEN(\W|$)', 'once')) && ...
+                    isempty(regexp(body, '(^|\W)(FIND|DERIV)(\W|$)', 'once')); %#ok<AGROW>
 end
 end
 
@@ -209,7 +230,7 @@ if haveDefs
 else
     skip = {'circuit', 'date', 'warning', 'error', 'files', 'start', 'tnom', 'temp', 'method', ...
             'totiter', 'traniter', 'tranpoints', 'accept', 'rejected', 'matrix', 'fillins', ...
-            'solver', 'thread', 'gmin', 'reltol', 'abstol', 'vntol', 'trtol', 'chgtol'};
+            'solver', 'thread', 'gmin', 'reltol', 'abstol', 'vntol', 'trtol', 'chgtol', 'options'};
     tf = contains(rest, '=') && ~any(strcmpi(name, skip));
 end
 end

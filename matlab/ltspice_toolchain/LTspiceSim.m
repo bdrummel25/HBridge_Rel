@@ -13,9 +13,11 @@ classdef LTspiceSim < handle
 %        include, pressing Run in the GUI simulates exactly the state MATLAB last wrote.
 %     2. If the source is an .asc, LTspice is called with -netlist to turn the SAVED
 %        schematic into a netlist (save in the GUI before running from MATLAB).
-%     3. The netlist is copied to <name>_mlrun[_<Name>].net, pointed at its own copy
-%        of the include, and run in batch mode (-b). The GUI's own .raw/.log are
-%        never touched. Open <name>_mlrun.raw in the GUI waveform viewer if you want
+%     3. The netlist is copied to <OutputDir>/<name>_mlrun[_<Name>].net. Its include
+%        lines are pointed at absolute paths: the parameter include goes to this
+%        run's own copy, and other relative .include/.lib files go to the schematic
+%        folder. The netlist then runs in batch mode (-b). The GUI's own .raw and .log
+%        are never touched. Open the run's .raw in the GUI waveform viewer if you want
 %        to look at a MATLAB run there.
 %     4. The .raw (waveforms) and .log (.meas results, .step values, warnings,
 %        errors) are read back.
@@ -37,6 +39,7 @@ classdef LTspiceSim < handle
 %
 %   Properties you may set
 %     ExePath      LTspice executable (auto-detected on Windows/macOS)
+%     OutputDir    folder for the run files (default: the schematic folder)
 %     IncludeName  include file name the schematic references
 %     RunTag       file-name tag for MATLAB runs (default 'mlrun')
 %     TimeoutSec   kill LTspice after this many seconds (Windows/.NET path only)
@@ -45,6 +48,7 @@ classdef LTspiceSim < handle
     properties
         SourceFile  char = ''
         ExePath     char = ''
+        OutputDir   char = ''
         IncludeName char = 'matlab_params.inc'
         RunTag      char = 'mlrun'
         TimeoutSec  (1,1) double  = 900
@@ -91,21 +95,24 @@ classdef LTspiceSim < handle
             [srcDir, srcBase, srcExt] = fileparts(obj.SourceFile);
             runBase = [srcBase '_' obj.RunTag];
             if ~isempty(opt.Name), runBase = [runBase '_' char(opt.Name)]; end
+            outDir = obj.OutputDir;
+            if isempty(outDir), outDir = srcDir; end
+            if ~isfolder(outDir), mkdir(outDir); end
             f.source    = obj.SourceFile;
             f.sharedInc = fullfile(srcDir, obj.IncludeName);
-            f.inc       = fullfile(srcDir, [runBase '.inc']);
-            f.net       = fullfile(srcDir, [runBase '.net']);
-            f.raw       = fullfile(srcDir, [runBase '.raw']);
-            f.log       = fullfile(srcDir, [runBase '.log']);
+            f.inc       = fullfile(outDir, [runBase '.inc']);
+            f.net       = fullfile(outDir, [runBase '.net']);
+            f.raw       = fullfile(outDir, [runBase '.raw']);
+            f.log       = fullfile(outDir, [runBase '.log']);
 
             % 1) include files (shared one for the GUI, private one for this run)
-            incText = LTspiceSim.buildInclude(params, opt.Models, opt.ExtraLines);
+            incText = ltBuildInclude(params, opt.Models, opt.ExtraLines);
             LTspiceSim.writeAscii(f.sharedInc, incText);
             LTspiceSim.writeAscii(f.inc, incText);
 
             % 2) netlist, redirected to this run's include
             [netText, enc] = obj.getNetlist(srcDir, srcBase, srcExt);
-            [netText, nHit] = LTspiceSim.redirectInclude(netText, obj.IncludeName, f.inc);
+            [netText, nHit] = ltRewriteIncludes(netText, obj.IncludeName, f.inc, srcDir);
             if nHit == 0
                 error('LTspiceSim:noInclude', ['The netlist has no ".include %s" line, so the ' ...
                     'MATLAB parameters would be ignored. Add that SPICE directive to the schematic.'], ...
@@ -114,7 +121,7 @@ classdef LTspiceSim < handle
             LTspiceSim.writeBytes(f.net, LTspiceSim.encodeText(netText, enc));
 
             % remove stale outputs so an LTspice failure can't hand back old data
-            stale = {f.raw, f.log, fullfile(srcDir, [runBase '.op.raw'])};
+            stale = {f.raw, f.log, fullfile(outDir, [runBase '.op.raw'])};
             for k = 1:numel(stale)
                 if isfile(stale{k}), delete(stale{k}); end
             end
@@ -122,7 +129,7 @@ classdef LTspiceSim < handle
             % 3) run
             if obj.Verbose, fprintf('LTspice: running %s ... ', [runBase '.net']); end
             t0 = tic;
-            obj.launch(sprintf('-b "%s"', f.net), srcDir);
+            obj.launch(sprintf('-b "%s"', f.net), outDir);
             res.elapsed = toc(t0);
             if obj.Verbose, fprintf('done (%.1f s)\n', res.elapsed); end
 
@@ -140,8 +147,12 @@ classdef LTspiceSim < handle
                 warning('LTspiceSim:simWarning', 'LTspice warnings (see %s):\n  %s', ...
                     f.log, strjoin(lg.warnings, '\n  '));
             end
-            if obj.Verbose && ~lg.completed
-                warning('LTspiceSim:incomplete', 'Log does not report completion: %s', f.log);
+            if ~lg.completed
+                error('LTspiceSim:incomplete', ['The log does not report completion, so the ' ...
+                    'run stopped early: %s'], f.log);
+            end
+            if obj.Verbose && ~isempty(lg.opNote) && isempty(strfind(lower(lg.opNote), 'direct'))
+                fprintf('LTspice: %s\n', lg.opNote);
             end
 
             raw = [];
@@ -231,34 +242,6 @@ classdef LTspiceSim < handle
             end
         end
 
-        function txt = buildInclude(params, models, extra)
-            stamp = char(datetime('now', 'Format', 'yyyy-MM-dd HH:mm:ss'));
-            lines = {['* Written by LTspiceSim (MATLAB) ' stamp], ...
-                     '* Overwritten on every MATLAB run: change values in MATLAB, not here.'};
-            fn = fieldnames(params);
-            for k = 1:numel(fn)
-                v = params.(fn{k});
-                if (isnumeric(v) || islogical(v)) && isscalar(v) && isreal(v)
-                    lines{end+1} = sprintf('.param %s=%.12g', fn{k}, double(v)); %#ok<AGROW>
-                elseif ischar(v) || (isstring(v) && isscalar(v))
-                    lines{end+1} = sprintf('.param %s=%s', fn{k}, char(v)); %#ok<AGROW>
-                else
-                    error('LTspiceSim:badParam', ...
-                        'Parameter %s must be a real numeric scalar or a char expression.', fn{k});
-                end
-            end
-            lines = [lines, LTspiceSim.toLines(models), LTspiceSim.toLines(extra)];
-            txt = [strjoin(lines, newline) newline];
-        end
-
-        function [txt, n] = redirectInclude(txt, incName, newPath)
-            pat = ['^([ \t]*\.inc(?:lude)?[ \t]+)"?[^\r\n"]*?' ...
-                   regexptranslate('escape', incName) '"?([ \t]*\r?)$'];
-            n = numel(regexp(txt, pat, 'start', 'lineanchors', 'ignorecase'));
-            rep = ['$1"' strrep(newPath, '\', '\\') '"$2'];
-            txt = regexprep(txt, pat, rep, 'lineanchors', 'ignorecase');
-        end
-
         function [txt, enc] = decodeText(b)
             b = b(:).';
             if numel(b) >= 2 && b(1) == 255 && b(2) == 254
@@ -300,22 +283,6 @@ classdef LTspiceSim < handle
 
         function writeAscii(file, txt)
             LTspiceSim.writeBytes(file, unicode2native(txt, 'ISO-8859-1'));
-        end
-    end
-
-    methods (Static, Access = private)
-        function c = toLines(x)
-            if isempty(x)
-                c = {};
-            elseif ischar(x)
-                c = {x};
-            elseif isstring(x)
-                c = cellstr(x(:)).';
-            elseif iscell(x)
-                c = cellfun(@char, x(:).', 'UniformOutput', false);
-            else
-                error('LTspiceSim:badLines', 'Models/ExtraLines must be char, string or cellstr.');
-            end
         end
     end
 end

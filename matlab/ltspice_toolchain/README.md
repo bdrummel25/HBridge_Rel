@@ -1,46 +1,46 @@
 # MATLAB ↔ LTspice toolchain
 
-Edit the circuit in the LTspice GUI. Set parameters and device models from MATLAB, run LTspice in batch mode, and read the waveforms and `.meas` results back into MATLAB.
+Edit the circuit in the LTspice GUI. Set parameters from MATLAB, run LTspice in batch mode, and read the waveforms and `.meas` results back into MATLAB.
 
-Requires LTspice 24 or XVII on Windows and MATLAB R2019b or newer. The macOS LTspice path is detected, but only Windows has been the target.
+Tested with LTspice 26.0.1 output files. The readers and helper functions pass `matlab/tests/run_tests.m` in GNU Octave 8.4. `LTspiceSim` itself needs MATLAB and LTspice on Windows, and `matlab/scripts/test_runner.m` tests it end to end.
 
 ## Files
 
 | File | Role |
 |---|---|
 | `LTspiceSim.m` | Runner. Writes the include file, netlists the `.asc`, runs `LTspice -b`, and reads the results. |
-| `readLTspiceRaw.m` | `.raw` reader. Handles binary/ASCII, UTF-16 headers, FastAccess, AC complex data, and `.step`. |
-| `readLTspiceLog.m` | `.log` reader. Extracts `.meas` (including stepped tables), `.step` values, warnings, and errors. |
-| `ltTrace.m` | `[y,t] = ltTrace(raw,'V(d_dut)',step)`. Name matching is case-insensitive. |
-| `sicBaseParams.m` | **Placeholder** SiC MOSFET parameter set. Replace with your B1505A extraction. |
-| `sicDeviceAtTemp.m` | Applies temperature scaling in MATLAB and returns VDMOS parameters at Tj. This is where your thermo-electric model plugs in. |
-| `vdmosModelCard.m` | Converts a parameter struct into a `.model NAME VDMOS(...)` card. |
-| `dutStressVector.m` | Reduces DUT waveforms to a stress vector: losses, Eon/Eoff, ZVS check, diode charge, overshoots, dv/dt. |
-| `reuseFigure.m` | Reuses an existing figure window by name instead of opening a new one. |
-| `hbridge_dut.cir` | Example H-bridge netlist with parasitics. The DUT is the leg-A low side. |
-| `run_hbridge_example.m` | End-to-end demo, including a Tj sweep. |
+| `ltBuildInclude.m` | Builds the text of the include file from a parameter structure. |
+| `ltRewriteIncludes.m` | Points the include lines of a netlist at absolute paths, so that a run in another folder finds its files. |
+| `readLTspiceRaw.m` | `.raw` reader. Handles binary and ASCII data, UTF-16 headers, FastAccess, AC data, `.step` and the `Offset` header of LTspice 26. |
+| `readLTspiceLog.m` | `.log` reader. Extracts `.meas` results (including stepped tables), `.step` values, warnings and errors. |
+| `ltTrace.m` | `[y, t] = ltTrace(raw, 'V(a)', step)`. Name matching ignores case. |
+| `dutStressVector.m` | Stress vector of one device with a 3-pin model. It will be replaced by a four-device version that uses the Kelvin source. |
+| `reuseFigure.m` | Reuses an existing figure window by name. |
 
-## Using your own GUI schematic
+The H-bridge functions are in `matlab/framework/`. `hbridgeCircuit.m` and `deviceState.m` hold the circuit settings and the device states. `hbridgeParams.m` combines them into the include-file parameters. `hbridgeRunSummary.m` calculates the load current, the losses, the ZVS check and the diode conduction from a run.
 
-Your `.asc` needs the following:
+## Typical use
 
-1. **Include directive.** Add the SPICE directive `.include matlab_params.inc`.
-2. **Parameters.** Write every MATLAB-controlled value as `{NAME}`. Do **not** also define those names with `.param` in the schematic.
-3. **MOSFET symbols.** Use the 3-terminal `nmos` symbol with Value `SIC_DUT` for the DUT and `SIC_REF` for the other switches. MATLAB writes both model cards.
-4. **Current sense.** Put a 0 V voltage source named `V_SENSE_DUT` in series with the DUT drain, with **+** on the bridge side. The defaults in `dutStressVector` also expect the net labels `d_dut`, `s_dut`, and `g_dut` (pin-level gate). You can change these in `cfg` instead.
-5. **Directives.** Add `.temp 27` and `.options plotwinsize=0` (turns off waveform compression). Use `.save` to keep raw files small.
-6. **Save before running.** MATLAB netlists the saved file.
+```matlab
+P   = setupHBridge();
+sim = LTspiceSim(fullfile(P.spice, 'HBridge_aging.asc'), 'OutputDir', P.runs);
+dev = deviceState();
+dev(1).TJ = 125;                          % U5 runs hot
+res = sim.run(hbridgeParams(hbridgeCircuit(), dev), 'Name', 'u5hot');
+S   = hbridgeRunSummary(res.raw, 10e-6);
+```
 
-Every MATLAB run rewrites `matlab_params.inc`, so pressing **Run** in the GUI simulates the state MATLAB last used.
+## How a run works
 
-MATLAB runs write `<name>_mlrun[_<tag>].net/.raw/.log`, so they never collide with the GUI's own files. To view a MATLAB run in LTspice's waveform viewer, use **File › Open** on the `.raw`.
+1. MATLAB writes every parameter to `spice/matlab_params.inc`, which the GUI also reads, and to a private copy for the run.
+2. `LTspice -netlist` turns the saved schematic into `spice/HBridge_aging.net`.
+3. MATLAB copies the netlist to `runs/HBridge_aging_mlrun_<Name>.net`. The parameter include points at the private copy, and `HBridge_aging.lib` points at its absolute path.
+4. `LTspice -b` runs the netlist. MATLAB reads the `.raw` and `.log` files from `runs/`.
 
-## Temperature
+`LTspiceSim` stops with an error when the log reports a fatal problem, when the log does not report completion, or when LTspice did not find the operating point. Convergence messages during the operating-point search are warnings when LTspice found the operating point in the end.
 
-Temperature scaling happens in MATLAB, not in LTspice. LTspice runs at `.temp 27` = Tnom, so the built-in VDMOS scaling stays inactive. This lets each switch have its own Tj and uses your own scaling laws, which matter here because SiC channel behavior isn't captured well by the built-in Si-oriented forms.
+## Notes for LTspice 26
 
-## Troubleshooting
-
-- **The `.log` is the source of truth.** `LTspiceSim` raises an error on fatal log lines and prints warnings.
-- **Unknown VDMOS parameters.** If LTspice reports an unknown model parameter, remove that field from `sicDeviceAtTemp`.
-- **WHEN-type `.meas` results.** These return the crossing time. Check `res.log.measText` the first time you use a new measurement type.
+- The `.raw` file stores time relative to the `Offset` header value, which equals the `.tran` start time. The reader adds the offset back.
+- `.meas` evaluates time from the start of the saved data. `FIND ... AT {t_save}` therefore fails. Write `AT`, `FROM` and `TO` times relative to `t_save`.
+- LTspice names pin currents after the subcircuit ports, for example `Ix(U5:D)`. The ports of `MSC080SMB120B4` are `D`, `G`, `S1` (Kelvin source) and `S2` (power source).

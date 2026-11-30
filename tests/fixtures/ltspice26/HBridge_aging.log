@@ -1,0 +1,66 @@
+LTspice 26.0.1 for Windows
+Circuit: C:\Users\bdrumme\OneDrive - Sandia National Laboratories\OneDrive_Projects\OE Energy Storage\Spice Model\HBridge_Rel\spice\HBridge_aging.net
+Start Time: Mon Nov 30 14:12:48 2026
+Options:reltol=.003 abstol=1e-10 gmin=1e-10 cshunt=1e-15 plotwinsize=0
+solver = Alternate
+Maximum thread count: 52
+tnom = 27
+temp = 27
+method = trap
+gmin = 1e-10
+abstol = 1e-10
+reltol = 0.003
+Early termination of direct N-R iteration.
+Direct Newton iteration failed to find operating point.
+Starting Gmin stepping
+Singular matrix:  Check nodes u5:xm1:49 and u5:xm1:104
+   Iteration No. 36
+Singular matrix:  Check nodes u5:xm1:49 and u5:xm1:44
+   Iteration No. 1
+Gmin stepping failed to find operating point. Use".option gminsteps=0" to skip all Gmin stepping.
+Starting source stepping with srcstepmethod=0
+Singular matrix:  Check nodes u5:xm1:emap3#branch and u5:xm1:44
+   Iteration No. 9
+Singular matrix:  Check nodes u5:xm1:emap3#branch and u5:xm1:44
+   Iteration No. 1
+Singular matrix:  Check nodes u5:xm1:emap3#branch and u5:xm1:44
+   Iteration No. 1
+Singular matrix:  Check nodes u5:xm1:emap3#branch and u5:xm1:44
+   Iteration No. 1
+Singular matrix:  Check nodes u5:xm1:emap3#branch and u5:xm1:44
+   Iteration No. 1
+Singular matrix:  Check nodes u5:xm1:emap3#branch and u5:xm1:44
+   Iteration No. 1
+Singular matrix:  Check nodes u5:xm1:emap3#branch and u5:xm1:44
+   Iteration No. 1
+Singular matrix:  Check nodes u5:xm1:emap3#branch and u5:xm1:44
+   Iteration No. 1
+Starting source stepping with srcstepmethod=1
+Singular matrix:  Check nodes u5:xm1:emap3#branch and u5:xm1:44
+   Iteration No. 19
+Source stepping failed to find operating point. Use ".options srcsteps=0" to skip all source stepping.
+Starting Gmin stepping level 2
+Gmin stepping level 2 failed to find operating point. Use".option gminsteps=0" to skip all Gmin stepping.
+Starting source stepping with srcstepmethod=1, level 2
+Source stepping level 2 succeeded in finding the operating point.
+
+Total elapsed time: 16.460 seconds.
+
+Files loaded:
+C:\Users\bdrumme\OneDrive - Sandia National Laboratories\OneDrive_Projects\OE Energy Storage\Spice Model\HBridge_Rel\spice\HBridge_aging.net
+C:\Users\bdrumme\OneDrive - Sandia National Laboratories\OneDrive_Projects\OE Energy Storage\Spice Model\HBridge_Rel\spice\matlab_params.inc
+C:\Users\bdrumme\OneDrive - Sandia National Laboratories\OneDrive_Projects\OE Energy Storage\Spice Model\HBridge_Rel\spice\HBridge_aging.lib
+
+p_avg5: AVG(V(vdc)*Ix(U5:D)+V(G5)*Ix(U5:G)+V(S5)*Ix(U5:S1)+V(A)*Ix(U5:S2))=0.576886308055 FROM 0 TO 2e-05
+p_avg6: AVG(V(A)*Ix(U6:D)+V(G6)*Ix(U6:G)+V(S6)*Ix(U6:S1)+V(NBUS)*Ix(U6:S2))=0.576488634615 FROM 0 TO 2e-05
+p_avg7: AVG(V(vdc)*Ix(U7:D)+V(G7)*Ix(U7:G)+V(S7)*Ix(U7:S1)+V(B)*Ix(U7:S2))=0.576488933187 FROM 0 TO 2e-05
+p_avg8: AVG(V(B)*Ix(U8:D)+V(G8)*Ix(U8:G)+V(S8)*Ix(U8:S1)+V(NBUS)*Ix(U8:S2))=0.576861047002 FROM 0 TO 2e-05
+pin: AVG(V(vdc)*I(R2))=192.628546054 FROM 0 TO 2e-05
+pout: AVG(-V(A,B)*I(L1))=190.346197372 FROM 0 TO 2e-05
+eff: (Pout/Pin)*100=98.8151555267
+power_loss: Pin-Pout=2.28234868195
+i_dc: AVG(I(L1))=-0.0225861631912 FROM 0 TO 2e-05
+Measurement "il1_start" FAIL'ed
+Measurement "il1_end" FAIL'ed
+il1_max: MAX(I(L1))=3.72343373299 FROM 0 TO 2e-05
+il1_min: MIN(I(L1))=-3.76882529259 FROM 0 TO 2e-05

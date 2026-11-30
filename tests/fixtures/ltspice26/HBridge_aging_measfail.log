@@ -1,0 +1,29 @@
+LTspice 26.0.1 for Windows
+Circuit: C:\Users\bdrumme\OneDrive - Sandia National Laboratories\OneDrive_Projects\OE Energy Storage\Spice Model\HBridge_Rel\spice\HBridge_aging.net
+Start Time: Mon Nov 30 13:56:37 2026
+Options:reltol=.003 abstol=1e-10 gmin=1e-10 cshunt=1e-15 plotwinsize=0
+solver = Alternate
+Maximum thread count: 52
+tnom = 27
+temp = 27
+method = trap
+gmin = 1e-10
+abstol = 1e-10
+reltol = 0.003
+Early termination of direct N-R iteration.
+Direct Newton iteration failed to find operating point.
+Starting Gmin stepping
+Gmin stepping succeeded in finding the operating point.
+
+Changing Tseed to 1e-13
+Changing Tseed to 1e-15
+Total elapsed time: 13.653 seconds.
+
+Files loaded:
+C:\Users\bdrumme\OneDrive - Sandia National Laboratories\OneDrive_Projects\OE Energy Storage\Spice Model\HBridge_Rel\spice\HBridge_aging.net
+C:\Users\bdrumme\OneDrive - Sandia National Laboratories\OneDrive_Projects\OE Energy Storage\Spice Model\HBridge_Rel\spice\matlab_params.inc
+C:\Users\bdrumme\OneDrive - Sandia National Laboratories\OneDrive_Projects\OE Energy Storage\Spice Model\HBridge_Rel\spice\HBridge_aging.lib
+
+C:\Users\bdrumme\OneDrive - Sandia National Laboratories\OneDrive_Projects\OE Energy Storage\Spice Model\HBridge_Rel\spice\HBridge_aging.net(34): Current not found.
+.meas TRAN P_avg5 AVG V(vdc)*Ix(U5:D)+V(G5)*Ix(U5:G)+V(S5)*Ix(U5:S1)+V(A)*Ix(U5:S2)
+                             ^^^^^^^^

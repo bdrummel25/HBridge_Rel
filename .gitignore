@@ -25,3 +25,8 @@ runs/*
 !runs/README.md
 results/*
 !results/README.md
+
+# LTspice GUI outputs next to the schematic
+spice/*.net
+spice/*.raw
+spice/*.log
