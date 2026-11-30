@@ -3,7 +3,8 @@
 %   1. Writes the default parameters to the include file.
 %   2. Netlists the schematic, runs LTspice in batch mode, and reads the .raw and .log.
 %   3. Compares the values that MATLAB calculates from the .raw file with the .meas
-%      values from the .log, and with a reference GUI run of 2026-11-30.
+%      values from the .log. The old GUI reference (2026-11-30) used the old operating
+%      point (+10 V, 250 uH), so it is printed for information only.
 %   4. Plots the load current and the U6 waveforms.
 % Save the schematic in the GUI before you run this script.
 
@@ -21,19 +22,19 @@ res = sim.run(params, 'Name', 'test');
 S = hbridgeRunSummary(res.raw, ckt.t_sw);
 
 %% Compare
-% Reference: LTspice 26.0.1 GUI run of the same schematic and parameters.
+% Reference: LTspice 26.0.1 GUI run at the OLD operating point. Information only.
 ref = struct('P_avg5', 0.576886308055, 'P_avg6', 0.576488634615, 'P_avg7', 0.576488933187, ...
              'P_avg8', 0.576861047002, 'Pin', 192.628546054, 'Pout', 190.346197372, ...
              'I_dc', -0.0225861631912);
 mine = struct('P_avg5', S.dev(1).P, 'P_avg6', S.dev(2).P, 'P_avg7', S.dev(3).P, ...
               'P_avg8', S.dev(4).P, 'Pin', S.Pin, 'Pout', S.Pout, 'I_dc', S.IL1mean);
 fn = fieldnames(ref);
-fprintf('\n%-8s %14s %14s %14s  %s\n', 'Value', '.meas (batch)', 'MATLAB (.raw)', 'GUI reference', 'Check');
+fprintf('\n%-8s %14s %14s %14s  %s\n', 'Value', '.meas (batch)', 'MATLAB (.raw)', 'old reference', 'Check');
 nBad = 0;
 for k = 1:numel(fn)
     m = res.meas.(fn{k});
     tol = max(2e-3 * abs(m), 2e-3);         % relative, with a floor for I_dc near 0
-    ok = abs(mine.(fn{k}) - m) <= tol && abs(ref.(fn{k}) - m) <= max(1e-2 * abs(m), 5e-3);
+    ok = abs(mine.(fn{k}) - m) <= tol;
     nBad = nBad + ~ok;
     if ok, word = 'PASS'; else, word = 'FAIL'; end
     fprintf('%-8s %14.6g %14.6g %14.6g  %s\n', fn{k}, m, mine.(fn{k}), ref.(fn{k}), word);
