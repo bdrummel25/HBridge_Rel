@@ -123,7 +123,16 @@ classdef LTspiceSim < handle
             % remove stale outputs so an LTspice failure can't hand back old data
             stale = {f.raw, f.log, fullfile(outDir, [runBase '.op.raw'])};
             for k = 1:numel(stale)
-                if isfile(stale{k}), delete(stale{k}); end
+                if isfile(stale{k})
+                    ws = warning('off', 'MATLAB:DELETE:Permission');
+                    try, delete(stale{k}); catch, end
+                    warning(ws);
+                    if isfile(stale{k})
+                        error('LTspiceSim:locked', ['Cannot delete %s. Another program has it ' ...
+                            'open, most likely the LTspice waveform viewer. Close that file ' ...
+                            '(or LTspice) and run again. Old results are never reused.'], stale{k});
+                    end
+                end
             end
 
             % 3) run
