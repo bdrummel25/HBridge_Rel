@@ -23,7 +23,7 @@ The "Notes" column marks details that the session could not confirm.
 | 6 | Readout | JEDEC JEP183A, "Guidelines for measuring the threshold voltage (V<sub>T</sub>) of SiC MOSFETs," January 2023 | jedec.org (free after registration) | Preconditioning pulses, sweep, readout delay | Title confirmed: "Guidelines for Measuring the Threshold Voltage (VT) of SiC MOSFETs"; licensed copy, do not share | **checked** |
 | 7 | Readout | JEDEC JEP184, "Guideline for evaluating bias temperature instability of silicon carbide metal-oxide-semiconductor devices for power electronic conversion," 2021 | jedec.org | Separation of drift, transient shift and hysteresis | Licensed copy, do not share | **retrieved** |
 | 8 | Gate switching | JEDEC JEP195, gate switching stress test for SiC MOSFETs, February 2023 | jedec.org | Waveform, undershoot definition, readout | Title: "Guideline for Evaluating Gate Switching Instability of Silicon Carbide Metal-Oxide-Semiconductor Devices for Power Electronic Conversion"; licensed copy, do not share | **checked** |
-| 9 | Standards | ECPE AQG 324, Release 04.1/2025 | ecpe.org | HTGB, HTRB, DGS (QL-06a) and DRB (QL-05a) conditions and limits | | to retrieve |
+| 9 | Standards | ECPE AQG 324, Annex SiC, Release 04.1/2025 | ecpe.org | HTGB, HTRB (QL-05), DGS (QL-09) and DRB (QL-10) conditions and limits | See `checks.md`. The notes used wrong test numbers. | **checked** |
 | 10 | Standards | AEC-Q101 Rev E | aecouncil.com | HTGB, HTRB, H3TRB conditions; ±20 % and 5× leakage criteria | AEC-Q101 Rev E, March 1, 2021 | **checked** |
 
 ## Priority 2: sources that check or bound the constants

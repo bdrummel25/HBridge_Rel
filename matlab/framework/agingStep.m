@@ -3,12 +3,15 @@ function [dev, dt, lim] = agingStep(dev, R, L)
 %
 %   [dev, dt, lim] = agingStep(dev, R, L)
 %
-%   For each device and mechanism, the step that moves its parameter shift
-%   P = D^(1/n) by L.step.delta is dt = ((P + delta)^n - D) / R. The shortest of these
-%   sets dt for all states (capped at L.step.dtMax). All states then grow by R*dt.
-%   LIM names the device and mechanism that set the step.
+%   Time-driven mechanisms: the step that moves the shift P = D^(1/n) by
+%   L.step.delta is dt = ((P + delta)^n - D) / R.
+%   Gate switching (gsi): the state is the shift dV. The step that moves it by delta
+%   is the cycle difference on the stretched-exponential curve of the present gate
+%   condition, divided by the cycle rate. Near saturation this step is Inf.
+%   The shortest step sets dt for all states, bounded by L.step.dtMin and
+%   L.step.dtMax. LIM names the device and mechanism that set the step.
 
-mech = fieldnames(L.step.delta);
+mech = {'pbti', 'nbti', 'off', 'hci', 'redg'};
 dt = L.step.dtMax;
 lim = 'dtMax';
 for k = 1:numel(dev)
@@ -19,15 +22,31 @@ for k = 1:numel(dev)
         n = L.(m).n;
         P = dev(k).D.(m)^(1/n);
         tj = ((P + L.step.delta.(m))^n - dev(k).D.(m)) / r;
-        if tj < dt
-            dt = tj;
-            lim = [dev(k).Name ' ' m];
+        if tj < dt, dt = tj; lim = [dev(k).Name ' ' m]; end
+    end
+    if R(k).gsiF > 0 && R(k).gsiVmax > 0
+        N0 = gsiShift('n', dev(k).D.gsi, R(k).gsiVmax, L.gsi);
+        N1 = gsiShift('n', dev(k).D.gsi + L.step.delta.gsi, R(k).gsiVmax, L.gsi);
+        if isfinite(N1)
+            tj = (N1 - N0) / R(k).gsiF;
+            if tj < dt, dt = tj; lim = [dev(k).Name ' gsi']; end
         end
     end
+end
+if dt < L.step.dtMin
+    dt = L.step.dtMin;
+    lim = [lim ' (dtMin)'];
 end
 for k = 1:numel(dev)
     for j = 1:numel(mech)
         dev(k).D.(mech{j}) = dev(k).D.(mech{j}) + max(R(k).(mech{j}), 0) * dt;
+    end
+    if R(k).gsiF > 0 && R(k).gsiVmax > 0
+        N0 = gsiShift('n', dev(k).D.gsi, R(k).gsiVmax, L.gsi);
+        if isfinite(N0)
+            dev(k).D.gsi = gsiShift('dv', N0 + R(k).gsiF * dt, R(k).gsiVmax, L.gsi);
+        end
+        % At or above the saturation of the present condition, dV stays as it is.
     end
 end
 dev = applyDamage(dev, L);

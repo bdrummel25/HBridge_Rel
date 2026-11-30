@@ -4,7 +4,9 @@
 * Timing (s)
 .param t_sw=10e-6 t_dead=0.25e-6 t_ps=0 t_rf=10e-9
 * Gate levels (V)
-.param VGS_ON=10 VGS_OFF=-5
+.param VGS_ON=18 VGS_OFF=-5
+* Load inductances (H)
+.param L_1=100e-6 L_2=33e-6
 * Transient: stop time, start of saved data, maximum step (s)
 .param t_stop=200e-6 t_save=180e-6 t_max=1e-9
 

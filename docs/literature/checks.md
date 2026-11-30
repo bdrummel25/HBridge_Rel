@@ -109,7 +109,7 @@ The active die area is not in the datasheet. Entry 5 still asks for it.
 - **Failure criterion (§2.4b):** a part fails if it does not remain within ±20 % of the initial reading of each test after the stress. For leakage below 100 nA, tester accuracy may prevent a comparison with the initial reading.
 - **HTRB (B1):** 1000 h at the maximum specified DC reverse voltage, with the junction temperature adjusted to avoid thermal runaway. Remove the bias only after cooling to 30 ± 5 °C if the technology shows relaxation. 77 parts per lot, zero failures.
 - **HTGB (B2):** 1000 h at T<sub>J(max)</sub> with the gate at 100 % of the maximum gate-voltage rating, part biased off. Three lots positive and three lots negative for a new technology. The duration can be reduced to 500 h by raising T<sub>J</sub> by 25 °C. 77 parts per lot, zero failures.
-- **Correction:** the literature review quotes a criterion of 5× the initial leakage. That criterion is not in the Rev E base document. It may come from another document or from a user specification.
+- **Correction:** the literature review quotes a criterion of 5× the initial leakage. That criterion is not in the AEC-Q101 Rev E base document. It is in AQG 324 QL-05 (HTRB); see below.
 
 ### Entry 6: JEDEC JEP183A (January 2023)
 
@@ -141,4 +141,49 @@ The JEDEC files carry a download licence for Brian. Do not put them in the repos
 ### Still missing from Priority 1
 
 - Entry 5: Microchip qualification data. The request is drafted.
-- Entry 9: AQG 324 Release 04.1/2025.
+
+## 2026-11-30: entry 9, ECPE AQG 324 Release 04.1/2025 (SiC annex)
+
+### Corrections to the literature review and to the notes
+
+- The dynamic gate stress test is **QL-09** and the dynamic reverse bias test is **QL-10**. The notes called them QL-06a and QL-05a.
+- The DRB frequency range is 25 to 1000 kHz. The notes gave "about 25 kHz".
+- The 5× leakage criterion belongs to QL-05 (HTRB): an increase of the drain-source leakage by a factor of 5 counts as a failure.
+
+### QL-09 Dynamic gate stress (DGS), Table 9.13
+
+| Parameter | Value |
+|---|---|
+| Duration | ≥ 10<sup>11</sup> cycles (minimum equivalent of an automotive inverter; 10<sup>12</sup> for other applications, extrapolation allowed by agreement) |
+| T<sub>vj</sub> | 25 °C |
+| V<sub>DS</sub> | 0 V |
+| \|dV<sub>GS</sub>/dt\| | ≥ 0.3 V/ns |
+| Frequency | 25 to 1000 kHz |
+| Duty cycle | 40 to 60 % |
+| V<sub>GS,on</sub> | V<sub>GS,max</sub> to V<sub>GS,max</sub> + 0.5 V |
+| V<sub>GS,off</sub> | V<sub>GS,min</sub> − 0.5 V to V<sub>GS,min</sub> |
+| Readouts | V<sub>GS,th</sub> and R<sub>DS,on</sub> at intermediate points |
+| Failure | A drift of V<sub>GS,th</sub> or R<sub>DS,on</sub> greater than 20 %. The guideline notes that all SiC MOSFETs show GSI, so the final pass criterion is agreed with the customer. |
+
+The dataset asks for the temperature dependence of the drift and its dependence on V<sub>DS</sub>. Both remain open questions in the literature.
+
+### QL-10 Dynamic reverse bias (DRB), Table 9.15
+
+| Parameter | Value |
+|---|---|
+| Duration | ≥ 10<sup>11</sup> cycles; no need to exceed 1500 h |
+| T<sub>vj</sub> | ≥ 25 °C |
+| V<sub>DS,DC</sub> | > 0.5 V<sub>DS,max</sub> |
+| Overshoot | 0.8 to 0.95 V<sub>DS,max</sub> |
+| dV<sub>DS</sub>/dt | ≥ 50 V/ns at turn-off, ≤ −50 V/ns at turn-on |
+| Frequency | 25 to 1000 kHz |
+| Duty cycle | 40 to 60 % |
+| Gate | Recommended on and off voltages |
+
+### QL-05 HTRB (SiC annex), Table 9.9
+
+≥ 1000 h at T<sub>vj,max</sub>, V<sub>DS</sub> ≥ 0.8 V<sub>DS,max</sub>, with the gate at 0 V and also at the recommended off voltage. The annex explains that the negative gate voltage together with the blocking voltage raises the field in the SiC gate oxide and can change the failure mode. V<sub>GS,th</sub> and V<sub>BR,DS</sub> are recorded before and after. A fivefold increase of the drain-source leakage is a failure.
+
+### Comparison with the H-bridge
+
+The H-bridge operates as a combined DRB and DGS stress at the recommended gate levels. It has 100 kHz, 800 V (0.67 V<sub>DS,max</sub>, above the 0.5 V<sub>DS,max</sub> DC minimum) and a duty cycle near 50 %. It reaches 10<sup>11</sup> cycles in about 280 h. Two points do not meet QL-10: the overshoot (about 804 V in the simulation, against 960 to 1140 V required), and the dV/dt (about 32 V/ns at the old operating point, against ≥ 50 V/ns). The dV/dt at the new 15 A operating point is not yet simulated.

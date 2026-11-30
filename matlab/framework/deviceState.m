@@ -2,7 +2,7 @@ function dev = deviceState()
 %DEVICESTATE  State of the four MOSFETs: position, thermal path, aging parameters and damage.
 %
 %   dev = deviceState();
-%   dev(1).Rth = 40;        % U5 has no heatsink
+%   dev(1).Tref = 135;      % U5 on a hot plate
 %
 %   This structure is the one place for device parameters. A B1505A readout or a
 %   step of the aging loop changes it, and hbridgeParams writes the simulation
@@ -27,11 +27,12 @@ function dev = deviceState()
 
 names = {'U5', 'U6', 'U7', 'U8'};
 role  = {'hot', 'cool', 'cool', 'cool'};          % [A13]
-rth   = [40, 1.5, 1.5, 1.5];                      % K/W [A10, A11]
-D0 = struct('pbti', 0, 'nbti', 0, 'off', 0, 'hci', 0, 'redg', 0);
+rth   = [1.5, 1.5, 1.5, 1.5];                     % K/W [A10, A11]
+tref  = [135, 25, 25, 25];                        % degC [A12]: U5 on a hot plate, Tj about 150 degC at 7 to 9 W
+D0 = struct('pbti', 0, 'nbti', 0, 'off', 0, 'hci', 0, 'redg', 0, 'gsi', 0);
 for k = numel(names):-1:1
     dev(k) = struct('Name', names{k}, 'Role', role{k}, 'TJ', 27, 'DVTO', 0, 'KP0', 1, ...
                     'KILIM', 1, 'DKD22', 0, 'RDRIFT', 0, 'RSPKG', 0, ...
-                    'Rth', rth(k), 'Tref', 25, 'VTO0', 2.0, 'D', D0);
+                    'Rth', rth(k), 'Tref', tref(k), 'VTO0', 2.0, 'D', D0);
 end
 end

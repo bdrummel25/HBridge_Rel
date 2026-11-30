@@ -14,8 +14,11 @@ ckt.t_dead = 0.25e-6;   % dead time at each edge
 ckt.t_ps   = 0;         % delay of leg B (phase shift); keep below the start phase t_ph
 ckt.t_rf   = 10e-9;     % gate-source rise and fall time
 % Gate levels (V)
-ckt.VGS_ON  = 10;
-ckt.VGS_OFF = -5;
+ckt.VGS_ON  = 18;      % datasheet recommends +15 to +18 V [A05]
+ckt.VGS_OFF = -5;      % datasheet recommendation [A05]
+% Load (H). About 15 A peak at 800 V and 100 kHz [A04]
+ckt.L_1 = 100e-6;
+ckt.L_2 = 33e-6;
 % Transient (s)
 ckt.t_stop = 200e-6;    % stop time
 ckt.t_save = 180e-6;    % start of saved data

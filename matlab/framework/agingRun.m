@@ -13,12 +13,12 @@ function [hist, dev] = agingRun(simFcn, ckt, dev, L, opt)
 %   HIST has one element per iteration, with the time in hours, the device states,
 %   the losses, the rates and the mechanism that limited the step.
 %
-%   opt.maxIter (60), opt.stop ('first': stop at the first device at end of life;
+%   opt.maxIter (60), opt.maxHours (20000: stop when the simulated time passes this), opt.stop ('first': stop at the first device at end of life;
 %   'all': stop when every device has reached a limit), opt.thermal (thermalSolve
 %   options), opt.verbose (true)
 
 if nargin < 5, opt = struct(); end
-def = struct('maxIter', 60, 'stop', 'first', 'thermal', struct(), 'verbose', true);
+def = struct('maxIter', 60, 'maxHours', 20000, 'stop', 'first', 'thermal', struct(), 'verbose', true);
 fn = fieldnames(def);
 for k = 1:numel(fn)
     if ~isfield(opt, fn{k}), opt.(fn{k}) = def.(fn{k}); end
@@ -44,6 +44,14 @@ for m = 1:opt.maxIter
     h.limit = lim;
     hist(end+1) = h; %#ok<AGROW>
     tHours = tHours + dt / 3600;
+    if tHours >= opt.maxHours
+        if opt.verbose, fprintf('Reached opt.maxHours = %g h.\n', opt.maxHours); end
+        [dev, out] = thermalSolve(simFcn, ckt, dev, opt.thermal);
+        hist(end+1) = struct('hours', tHours, 'dev', dev, 'P', out.P, ...
+            'R', damageRates(out.stress, dev, L), 'limit', '', 'eol', {checkEndOfLife(dev, L)}, ...
+            'thermal', struct('iter', 0, 'converged', true, 'runaway', false, 'TJ', [dev.TJ])); %#ok<AGROW>
+        return
+    end
     if opt.verbose
         fprintf('  step %.1f h set by %s; DVTO %s V, KP0 %s, RDRIFT %s mOhm\n', dt/3600, lim, ...
             mat2str([dev.DVTO], 3), mat2str([dev.KP0], 4), mat2str(1e3*[dev.RDRIFT], 3));

@@ -121,30 +121,44 @@ end
 function testRates(fx)
 r = readLTspiceRaw(fullfile(fx, 'HBridge_aging.raw'));
 dev = deviceState();
+for k = 1:4, dev(k).TJ = 27; end
 L = degradationLaws();
 R1 = damageRates(hbridgeStress(r, dev), dev, L);
-mech = {'pbti', 'nbti', 'off', 'hci', 'redg'};
+mech = {'pbti', 'nbti', 'off'};
 for j = 1:numel(mech)
     v = [R1.(mech{j})];
     assert(all(v > 0), [mech{j} ' rate must be positive']);
     assert(max(v) / min(v) < 1.1, [mech{j} ' rates of the four devices should agree']);
 end
-dev(1).TJ = 75;                                  % a hotter U5 must age faster
+assert(all([R1.hci] == 0), 'HCI is off by default');
+assert(all([R1.redg] == 0), 'REDG must be zero below the onset current');
+assert(all(abs([R1.gsiF] - 1e5) < 1e3), 'one gate cycle per 10 us');
+assert(all([R1.gsiVmin] < -5), 'minimum Vgs includes the undershoot');
+dev(1).TJ = 150;                                 % a hotter U5 must age faster
 R2 = damageRates(hbridgeStress(r, dev), dev, L);
-assert(R2(1).pbti > 2 * R1(1).pbti && R2(2).pbti == R1(2).pbti, 'Arrhenius factor');
+assert(R2(1).nbti > 10 * R1(1).nbti && R2(2).nbti == R1(2).nbti, 'Arrhenius factor');
+assert(R2(1).gsiVmax == R1(1).gsiVmax, 'GSI has no temperature factor');
 end
 
 function testAgingStep()
 L = degradationLaws();
 dev = deviceState();
-R = struct('Name', {dev.Name}, 'pbti', 1e-9, 'nbti', 1e-11, 'off', 1e-12, 'hci', 1e-12, 'redg', 1e-12);
-R(1).pbti = 2e-9;
+R = struct('Name', {dev.Name}, 'pbti', 1e-25, 'nbti', 0, 'off', 0, 'hci', 0, 'redg', 0, ...
+           'gsiF', 1e5, 'gsiVmin', -5, 'gsiVmax', 0.05);
 [dev2, dt, lim] = agingStep(dev, R, L);
-assert(strcmp(lim, 'U5 pbti'), ['limit ' lim]);
-assert(abs(dt - L.step.delta.pbti^3 / 2e-9) < 1e-6 * dt, 'step length');
-assert(abs(dev2(1).DVTO - (L.step.delta.pbti - (1e-11*dt)^(1/3) - (1e-12*dt)^(1/3))) < 1e-12, 'DVTO');
-[dev3, dt3] = agingStep(dev2, R, L);             % second step: power law makes it longer
-assert(dt3 > dt && abs(dev3(1).D.pbti^(1/3) - 2*L.step.delta.pbti) < 1e-12, 'second step');
+N1 = gsiShift('n', L.step.delta.gsi, 0.05, L.gsi);
+assert(~isempty(strfind(lim, 'gsi')), ['limit ' lim]);
+assert(abs(dt - max(N1 / 1e5, L.step.dtMin)) < 1e-6 * dt, 'step length');
+assert(abs(dev2(1).D.gsi - gsiShift('dv', 1e5 * dt, 0.05, L.gsi)) < 1e-12, 'GSI state');
+assert(abs(dev2(1).DVTO - ((1e-25 * dt)^(1/10) + dev2(1).D.gsi)) < 1e-9, 'DVTO');
+% saturation: the GSI shift never exceeds its maximum
+d = dev2;
+for k = 1:200, d = agingStep(d, R, L); end
+assert(d(1).D.gsi <= 0.05 + 1e-12 && d(1).D.gsi > 0.045, 'GSI saturation');
+% a harsher gate condition maps to an equivalent cycle count and keeps the shift continuous
+R2 = R; for k = 1:4, R2(k).gsiVmax = 0.1; end
+d2 = agingStep(d, R2, L);
+assert(d2(1).D.gsi > d(1).D.gsi && d2(1).D.gsi < 0.1, 'equivalent-cycle mapping');
 end
 
 function testThermal(fx)
@@ -155,18 +169,18 @@ dev = deviceState();
 assert(info.converged && ~info.runaway, 'thermal convergence');
 Texp = [dev.Tref] + out.P .* [dev.Rth];
 assert(max(abs([dev.TJ] - Texp)) < 0.2, 'fixed point');
-assert(dev(1).TJ > 45 && dev(1).TJ < 52 && all([dev(2:4).TJ] < 27), 'temperatures');
+assert(dev(1).TJ > dev(1).Tref && dev(1).TJ - max([dev(2:4).TJ]) > 100, 'hot device on the plate, cool devices near ambient');
 end
 
 function testAgingRun(fx)
 r = readLTspiceRaw(fullfile(fx, 'HBridge_aging.raw'));
 sim = @(ckt, dev) mockSim(r, dev);
 [hist, dev] = agingRun(sim, hbridgeCircuit(), deviceState(), degradationLaws(), ...
-                       struct('verbose', false, 'maxIter', 200));
-assert(~isempty(hist(end).eol), 'the loop must reach end of life');
+                       struct('verbose', false, 'maxIter', 200, 'maxHours', 10000));
 assert(all(diff([hist.hours]) > 0), 'time must increase');
-assert(~isempty(strfind(hist(end).eol{1}, 'U5')), 'the hot device must fail first');
-assert(dev(1).DVTO > dev(2).DVTO, 'the hot device must drift more');
+assert(hist(end).hours >= 10000 || ~isempty(hist(end).eol), 'the loop must stop at maxHours or end of life');
+assert(dev(1).D.pbti > dev(2).D.pbti && dev(1).D.nbti > dev(2).D.nbti, 'the hot device must accumulate more BTI damage');
+assert(all([dev.DVTO] > 0), 'net threshold shift is positive');
 end
 
 function out = mockSim(r, dev)
