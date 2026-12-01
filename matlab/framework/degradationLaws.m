@@ -12,7 +12,8 @@ function L = degradationLaws()
 %   that grows as dD/dt = R, with
 %       R = A * exp(-Ea/kB * (1/Tj - 1/T0)) * < driver(t) >
 %   where < > is the time average over the saved periods and T0 = 300.15 K. The
-%   parameter shift is D^(1/n), so the shift follows t^(1/n) at constant stress.
+%   parameter shift is (D + D0)^(1/n) - D0^(1/n) (lawShift, offset t0 [A48]), so the
+%   shift follows t^(1/n) at constant stress once t is much longer than t0.
 %
 %   Cycle-driven mechanism (gsi, gate switching instability). Its state is the
 %   shift itself, dV (V). At a constant gate condition it follows the stretched
@@ -35,22 +36,34 @@ function L = degradationLaws()
 L.kB = 8.617333262e-5;      % eV/K
 L.T0 = 300.15;              % K
 
+% [A48] Time offset of the three time-driven threshold laws. The shift is
+% (D + D0)^(1/n) - D0^(1/n) with D0 = R_anchor * t0 (lawShift). The published
+% exponents (n = 10) come from readouts between about 1 h and 1000 h or more. The
+% offset stops the law from extending t^(1/n) to t = 0, where it has an infinite
+% rate. The fast, recoverable trapping below t0 belongs to the R00 reference of a
+% JEP183A readout, not to the drift. Each A below is computed from its anchor end
+% point WITH the offset, so the end points stay the same as before.
+L.t0 = 1 * 3600;            % s
+
 % [A30] Static PBTI. n = 10 (time exponent 0.1): published 0.03 to 0.17; 0.1 in
 % Bonkoungou 2026. Ea = 0.1 eV: published 0.01 to 0.25 eV; 80 meV for the permanent
-% part (Volosov 2024). gamma has no published value. A gives 0.25 V after 1000 h of
+% part (Volosov 2024). gamma has no published value. Anchor: 0.25 V after 1000 h of
 % DC stress at +20 V and 175 degC (vendor range 0.1 to 0.3 V; Gajewski 2021).
-L.pbti = struct('A', 9.9e-15, 'Ea', 0.1, 'n', 10, 'gamma', 0.1);
+L.pbti = struct('Ea', 0.1, 'n', 10, 'gamma', 0.1);
+L.pbti = anchor(L, L.pbti, 0.25, 1000, exp(0.1 * 20), 175);
 
-% [A31] Static NBTI. Ea = 0.5 eV: published 0.23 to about 1.1 eV (unconfirmed). A
-% gives 0.05 V after 1000 h of DC stress at -10 V and 150 degC (three-vendor study:
-% below 50 mV for trench devices).
-L.nbti = struct('A', 3.6e-23, 'Ea', 0.5, 'n', 10, 'gamma', 0.1);
+% [A31] Static NBTI. Ea = 0.5 eV: published 0.23 to about 1.1 eV (unconfirmed).
+% Anchor: 0.05 V after 1000 h of DC stress at -10 V and 150 degC (three-vendor
+% study: below 50 mV for trench devices).
+L.nbti = struct('Ea', 0.5, 'n', 10, 'gamma', 0.1);
+L.nbti = anchor(L, L.nbti, 0.05, 1000, exp(0.1 * 10), 150);
 
 % [A32] Off-state drain bias. Only the negative sign is supported. No published m,
-% Ea or n. A gives -0.047 V after 1000 h at 800 V and 50 % off-time, the DRB result
-% for 1.2 kV devices (Microelectron. Reliab. 2026). Ea = 0.1 eV: weak temperature
-% dependence suggested for hole trapping.
-L.off  = struct('A', 2.9e-20, 'Ea', 0.1, 'n', 10, 'Vref', 800, 'm', 3);
+% Ea or n. Anchor: -0.047 V after 1000 h at 800 V and 50 % off-time, the DRB result
+% for 1.2 kV devices (Microelectron. Reliab. 2026), taken at T0 (27 degC). Ea = 0.1
+% eV: weak temperature dependence suggested for hole trapping.
+L.off  = struct('Ea', 0.1, 'n', 10, 'Vref', 800, 'm', 3);
+L.off  = anchor(L, L.off, 0.047, 1000, 0.5 * (800 / 800)^3, L.T0 - 273.15);
 
 % [A33] Hot carriers. No SiC law exists, and turn-off is reported to cause little
 % damage (JESTPE 2019). Off by default. The driver uses the pin current [A37].
@@ -103,6 +116,18 @@ L.eol.maxTJ     = 200;      % degC   guard only; the test runs at the datasheet 
 % the very short first steps of the n = 10 power laws.
 L.step.delta = struct('pbti', 0.02, 'nbti', 0.02, 'off', 0.02, 'hci', 0.01, 'redg', 0.8e-3, ...
                       'gsi', 0.005, 'kp0', 0.01);
-L.step.dtMin = 0.01 * 3600; % s  (36 s; was 1 h until 2026-12-01)
+L.step.dtMin = 0.1 * 3600;  % s  (6 min; 1 h until 2026-12-01, then 0.01 h before the offset t0)
 L.step.dtMax = 1000 * 3600; % s
+end
+
+function M = anchor(L, M, dV, tHours, driver, TjC)
+% Prefactor A and offset damage D0 such that a constant stress with the given time
+% average of the driver, at junction temperature TjC, gives the shift dV after
+% tHours, with the law (D + D0)^(1/n) - D0^(1/n) and D0 = R*t0.
+t = tHours * 3600;
+R = (dV / ((t + L.t0)^(1 / M.n) - L.t0^(1 / M.n)))^M.n;     % anchor rate (1/s)
+arr = exp(-M.Ea / L.kB * (1 / (TjC + 273.15) - 1 / L.T0));
+M.A = R / (arr * driver);
+M.D0 = R * L.t0;
+M.anchor = struct('dV', dV, 'hours', tHours, 'driver', driver, 'TjC', TjC);
 end

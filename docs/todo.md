@@ -74,3 +74,12 @@ Goal: a measured starting state for every device and a measured thermal path. Sa
   - Switch-node capacitance: winding capacitance of L1 and L2, tab-to-heatsink capacitance of U6 and U8, PCB capacitance. It causes current spikes, lowers dV/dt and can remove zero-voltage switching.
   - Load inductor core loss and saturation.
   - Then run a sensitivity sweep of peak V<sub>DS</sub>, minimum and maximum V<sub>GS</sub>, loss and dV/dt.
+- [ ] **3.9 Load of the reliability test.** Will PCB048 drive a transformer (leakage and magnetizing inductance, DC blocking capacitor, secondary side) or an inductive load on J2/J3? Replace the stand-in load. [A04]
+- [ ] **3.10 Gate drive of the board.** Measure VDD and VEE at TP1/TP3 and at the test points of the other three drivers, or get them from the designer. Check whether R10, R21 and R24 (fitted for Q2 to Q4, not for Q1) are intended. Choose the levels of each leg within the 25 V limit of the UCC14241 (proposal: leg A +18/−7 V, leg B +18/−5 V) and set the dividers. Then model the separate on/off resistors (2.35 Ω, 10 Ω) and the Miller clamp. [A05]
+- [ ] **3.11 Layout of PCB048.** Get the Altium layout, or the stack-up and the geometry of the power loop and the gate loops, to estimate the parasitics before measurement (see 3.8). [A06]
+- [ ] **3.12 MOSFET pinout.** The schematic symbol is G3R30MT12K (pins 1 D, 2 S, 3 Kelvin S, 4 G). Confirm that the MSC080SMB120B4N has the same pin order.
+- [ ] **3.13 Cooling strategy for T<sub>j</sub> = 150 to 175 °C** with the fan heatsink HS1 (fan off, reduced speed or an added thermal barrier). Keep the electro-thermal loop gain below 1: at 175 °C and 20 K/W it was about 0.8 (run 261201_1051). [A10, A15]
+- [ ] **3.14 Transformer current sensor range.** AMC3302 (±50 mV) with the 15 mΩ shunt R100 is linear to ±3.3 A, but the load current peaks near 18 A. Consider AMC3301 (±250 mV) with a smaller shunt, for example 10 mΩ (±25 A).
+- [ ] **3.15 Board files in the repository.** Decide whether the PCB048 Rev A schematic PDF and BOM may be committed (Sandia design by another author). They are not in the repository now.
+- [ ] **3.16 Replace R1 (200 Ω bleeder) with the 6 MΩ voltage-sensing divider** of the board. [A42]
+

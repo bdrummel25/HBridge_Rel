@@ -17,6 +17,9 @@ function Q = hbridgePassives(raw, ckt)
 %   the periods. It estimates the numerical noise of the value, because the
 %   circuit is periodic and every period should give the same result.
 %
+%   D1 to D4 (Schottky diodes, if present): Irms, Iavg (forward is positive) and the
+%   conduction and capacitive loss Pavg.
+%
 %   Quantities left out on purpose (2026-12-01):
 %     - R11 (1 MOhm from the negative bus to ground). The negative bus has no other
 %       path to ground, so its potential is set by the solver tolerance, not by the
@@ -64,6 +67,17 @@ for k = 1:size(gate, 1)
     ig = I(gate{k, 1});
     Q(end+1) = row(t, edges, gate{k, 1}, ['gate resistor of ' gate{k, 2}], ...
         struct('Irms', ig, 'Pavg', ig.^2 * rg.(gate{k, 1}))); %#ok<AGROW>
+end
+% Antiparallel Schottky diodes [A46]: anode net, cathode net. Skipped if the run has
+% no diodes (older schematics and the test fixture).
+dio = {'D1', 'a', 'vdc', 'U5'; 'D2', 'b', 'vdc', 'U7'; 'D3', 'nbus', 'a', 'U6'; 'D4', 'nbus', 'b', 'U8'};
+if any(strcmpi(raw.varNames, 'I(D1)'))
+    for k = 1:size(dio, 1)
+        id = I(dio{k, 1});
+        vak = V(dio{k, 2}) - V(dio{k, 3});
+        Q(end+1) = row(t, edges, dio{k, 1}, ['Schottky diode across ' dio{k, 4}], ...
+            struct('Irms', id, 'Iavg', id, 'Pavg', vak .* id)); %#ok<AGROW>
+    end
 end
 nodes = {'A', 'a'; 'B', 'b'};
 for k = 1:size(nodes, 1)

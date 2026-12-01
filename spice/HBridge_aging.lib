@@ -70,3 +70,17 @@ Efb 106 0 value = {(v(100)*p0*ILIM*v(110))/(v(100)*p0+ILIM)}
 Emap3 104 0 value = {p0*v(102)*v(102)*(q1+q2*v(102)+q6*v(102)*v(102))
 +/(1+v(102)*v(102)*(q3+q4*v(102)+q5*v(102)*v(102)))}
 .ends
+
+* VS-3C20ET12S2L-M3: Vishay 1200 V, 20 A Gen 3 SiC MPS Schottky diode (D2PAK 2L).
+* On PCB048 Rev A it sits in antiparallel with each MOSFET (D1 to D4). Vishay
+* publishes no SPICE model for this part. This model was fitted on 2026-12-01 to
+* the typical curves of datasheet 97171 (revision 17-Sep-2026) [A46]:
+*   forward (Fig. 1): 1.33 V at 20 A, 25 degC (datasheet 1.35 V); 1.75 V at 150 degC
+*     (1.73 V); 1.86 V at 175 degC (1.85 V); fit error about 0.03 V up to 60 A;
+*   capacitance (Fig. 3): 1200 pF at 1 V, 207 pF at 100 V, 76 pF at 800 V
+*     (datasheet 1200, about 200, 73 pF); QC = 113 nC at 800 V (datasheet 107 nC).
+* Not modelled: reverse leakage (12 uA at 1200 V, 175 degC), the bipolar (PIN)
+* conduction of the MPS structure above about 60 A, self-heating.
+.model VS3C20ET12S2L D(IS=1.48e-16 N=1.0 RS=0.0156 TRS1=0.01333 TRS2=2.72e-5 EG=1.505 XTI=2
++ CJO=1.5n VJ=1.71 M=0.485 FC=0.5 TT=0 BV=1500 IBV=100u
++ Vpk=1200 Iave=20 mfg=Vishay type=Schottky)

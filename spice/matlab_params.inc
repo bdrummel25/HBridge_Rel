@@ -6,6 +6,8 @@
 * Gate levels (V) and external gate resistors (Ohm) of leg A (U5, U6) and leg B (U7, U8)
 .param VGS_ON_A=20 VGS_OFF_A=-8 RG_A=2.2
 .param VGS_ON_B=18 VGS_OFF_B=-5 RG_B=2.2
+* Junction temperature of the antiparallel Schottky diodes D1 to D4 (degC) [A47]
+.param TJ_SBD=100
 * DC bus (V)
 .param V_BUS=960
 * Load inductances (H)

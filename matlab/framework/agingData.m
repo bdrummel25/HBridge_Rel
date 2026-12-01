@@ -26,9 +26,9 @@ A.P = reshape([hist.P], [], nT).';
 
 A.mechNames = {'PBTI', 'NBTI', 'Off', 'GSI'};
 dm = reshape([D.D], size(D));                      % damage states
-A.mech.PBTI = reshape([dm.pbti], size(D)) .^ (1 / L.pbti.n);
-A.mech.NBTI = -reshape([dm.nbti], size(D)) .^ (1 / L.nbti.n);
-A.mech.Off  = -reshape([dm.off], size(D)) .^ (1 / L.off.n);
+A.mech.PBTI = lawShift(reshape([dm.pbti], size(D)), L.pbti);
+A.mech.NBTI = -lawShift(reshape([dm.nbti], size(D)), L.nbti);
+A.mech.Off  = -lawShift(reshape([dm.off], size(D)), L.off);
 A.mech.GSI  = reshape([dm.gsi], size(D));
 
 A.pas = struct('Part', {}, 'Qty', {}, 'Unit', {}, 'v', {}, 'noise', {});

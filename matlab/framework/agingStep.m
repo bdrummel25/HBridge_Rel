@@ -3,8 +3,8 @@ function [dev, dt, lim] = agingStep(dev, R, L)
 %
 %   [dev, dt, lim] = agingStep(dev, R, L)
 %
-%   Time-driven mechanisms: the step that moves the shift P = D^(1/n) by
-%   L.step.delta is dt = ((P + delta)^n - D) / R.
+%   Time-driven mechanisms: the step that moves the shift (lawShift) by
+%   L.step.delta is dt = (((D + D0)^(1/n) + delta)^n - D0 - D) / R.
 %   Gate switching (gsi): the state is the shift dV. The step that moves it by delta
 %   is the cycle difference on the stretched-exponential curve of the present gate
 %   condition, divided by the cycle rate. Near saturation this step is Inf.
@@ -21,8 +21,9 @@ for k = 1:numel(dev)
         r = R(k).(m);
         if r <= 0, continue; end
         n = L.(m).n;
-        P = dev(k).D.(m)^(1/n);
-        tj = ((P + L.step.delta.(m))^n - dev(k).D.(m)) / r;
+        if isfield(L.(m), 'D0'), D0 = L.(m).D0; else, D0 = 0; end
+        P = (dev(k).D.(m) + D0)^(1/n);                 % lawShift + D0^(1/n)
+        tj = ((P + L.step.delta.(m))^n - D0 - dev(k).D.(m)) / r;
         if tj < dt, dt = tj; lim = [dev(k).Name ' ' m]; end
     end
     if R(k).gsiF > 0 && R(k).gsiVmax > 0

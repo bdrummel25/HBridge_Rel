@@ -152,7 +152,7 @@ N1 = gsiShift('n', L.step.delta.gsi, 0.05, L.gsi);
 assert(~isempty(strfind(lim, 'gsi')), ['limit ' lim]);
 assert(abs(dt - max(N1 / 1e5, L.step.dtMin)) < 1e-6 * dt, 'step length');
 assert(abs(dev2(1).D.gsi - gsiShift('dv', 1e5 * dt, 0.05, L.gsi)) < 1e-12, 'GSI state');
-assert(abs(dev2(1).DVTO - ((1e-25 * dt)^(1/10) + dev2(1).D.gsi)) < 1e-9, 'DVTO');
+assert(abs(dev2(1).DVTO - (lawShift(1e-25 * dt, L.pbti) + dev2(1).D.gsi)) < 1e-9, 'DVTO');
 % saturation: the GSI shift never exceeds its maximum
 d = dev2;
 for k = 1:200, d = agingStep(d, R, L); end
