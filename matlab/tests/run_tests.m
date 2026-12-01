@@ -20,11 +20,11 @@ fx = fullfile(root, 'tests', 'fixtures', 'ltspice26');
 tests = {@() testRaw(fx), @() testLog(fx), @() testLogMeasFail(fx), @() testSummary(fx), ...
          @() testParams(root), @() testRewriteIncludes(), @() testBuildInclude(), ...
          @() testRates(fx), @() testAgingStep(), @() testThermal(fx), @() testAgingRun(fx), ...
-         @() testPassives(fx, root)};
+         @() testPassives(fx, root), @() testExport(fx)};
 names = {'raw reader', 'log reader', 'log with failed .meas', 'run summary vs .meas', ...
          'parameters vs schematic', 'include rewriting', 'include builder', ...
          'damage rates', 'aging step', 'thermal loop (mock simulator)', 'aging loop (mock simulator)', ...
-         'passive parts'};
+         'passive parts', 'aging data and export'};
 nFail = 0;
 for k = 1:numel(tests)
     try
@@ -224,6 +224,32 @@ for k = 1:size(chk, 1)
         assert(abs(v - chk{k, 2}) <= 1e-9 * abs(chk{k, 2}), sprintf('%s is %s in the schematic', chk{k, 1}, tok{1}));
     end
 end
+end
+
+function testExport(fx)
+r = readLTspiceRaw(fullfile(fx, 'HBridge_aging.raw'));
+Q = hbridgePassives(r);
+sim = @(ckt, dev) setfield(mockSim(r, dev), 'passive', Q); %#ok<SFLD>
+L = degradationLaws();
+ckt = hbridgeCircuit();
+[hist, dev] = agingRun(sim, ckt, deviceState(), L, struct('verbose', false, 'maxHours', 1000));
+A = agingData(hist, L);
+nT = numel(hist);
+assert(isequal(size(A.DVTO), [nT, 4]) && numel(A.hours) == nT, 'matrix sizes');
+sumMech = A.mech.PBTI + A.mech.NBTI + A.mech.Off + A.mech.GSI;
+assert(max(abs(sumMech(:) - A.DVTO(:))) < 1e-12, 'the mechanism contributions add up to DVTO');
+assert(numel(A.pas) > 20 && numel(A.pas(1).v) == nT, 'passive series');
+out = fullfile(tempdir, sprintf('hbridge_export_%d', round(1e6 * rand)));
+agingExport(out, hist, dev, ckt, L);
+for f = {'aging.mat', 'devices.csv', 'passives.csv', 'operating_point.inc'}
+    assert(isfile(fullfile(out, f{1})), ['missing ' f{1}]);
+end
+M = dlmread(fullfile(out, 'devices.csv'), ',', 1, 0);
+assert(isequal(size(M), [nT, 1 + 4 * 10]), 'devices.csv size');
+assert(max(abs(M(:, 5) - A.DVTO(:, 1))) < 1e-8, 'devices.csv DVTO of U5');
+inc = fileread(fullfile(out, 'operating_point.inc'));
+assert(~isempty(strfind(inc, '.param V_BUS=960')), 'operating point');
+rmdir(out, 's');
 end
 
 function v = spiceNum(s)
