@@ -11,9 +11,10 @@ function [hist, dev] = agingRun(simFcn, ckt, dev, L, opt)
 %     3. checkEndOfLife stops the loop if a device has reached a limit;
 %     4. agingStep advances all damage states by the adaptive step.
 %   HIST has one element per iteration, with the time in hours, the device states,
-%   the losses, the rates and the mechanism that limited the step.
+%   the losses, the rates, the mechanism that limited the step and, if the simulator
+%   returns it, the stress on the passive parts (hbridgePassives).
 %
-%   opt.maxIter (60), opt.maxHours (20000: stop when the simulated time passes this), opt.stop ('first': stop at the first device at end of life;
+%   opt.maxIter (60), opt.maxHours (20000: stop when the simulated time reaches this), opt.stop ('first': stop at the first device at end of life;
 %   'all': stop when every device has reached a limit), opt.thermal (thermalSolve
 %   options), opt.verbose (true)
 
@@ -26,7 +27,8 @@ end
 opt.thermal.verbose = opt.verbose;
 dev = applyDamage(dev, L);
 tHours = 0;
-hist = struct('hours', {}, 'dev', {}, 'P', {}, 'R', {}, 'limit', {}, 'eol', {}, 'thermal', {});
+hist = struct('hours', {}, 'dev', {}, 'P', {}, 'R', {}, 'limit', {}, 'eol', {}, 'thermal', {}, ...
+              'passive', {});
 for m = 1:opt.maxIter
     if opt.verbose, fprintf('Iteration %d, t = %.1f h\n', m, tHours); end
     [dev, out, th] = thermalSolve(simFcn, ckt, dev, opt.thermal);
@@ -34,22 +36,25 @@ for m = 1:opt.maxIter
     eol = checkEndOfLife(dev, L);
     if th.runaway, eol{end+1} = 'thermal runaway'; end %#ok<AGROW>
     h = struct('hours', tHours, 'dev', dev, 'P', out.P, 'R', R, 'limit', '', ...
-               'eol', {eol}, 'thermal', th);
+               'eol', {eol}, 'thermal', th, 'passive', passiveOf(out));
     if isEndOfLife(eol, dev, opt.stop)
         hist(end+1) = h; %#ok<AGROW>
         if opt.verbose, fprintf('End of life: %s\n', strjoin(eol, '; ')); end
         return
     end
-    [dev, dt, lim] = agingStep(dev, R, L);
+    Ls = L;                      % the last step ends exactly at opt.maxHours
+    Ls.step.dtMax = max(min(L.step.dtMax, (opt.maxHours - tHours) * 3600), L.step.dtMin);
+    [dev, dt, lim] = agingStep(dev, R, Ls);
     h.limit = lim;
     hist(end+1) = h; %#ok<AGROW>
     tHours = tHours + dt / 3600;
-    if tHours >= opt.maxHours
+    if tHours >= opt.maxHours - 1e-9
         if opt.verbose, fprintf('Reached opt.maxHours = %g h.\n', opt.maxHours); end
         [dev, out] = thermalSolve(simFcn, ckt, dev, opt.thermal);
         hist(end+1) = struct('hours', tHours, 'dev', dev, 'P', out.P, ...
             'R', damageRates(out.stress, dev, L), 'limit', '', 'eol', {checkEndOfLife(dev, L)}, ...
-            'thermal', struct('iter', 0, 'converged', true, 'runaway', false, 'TJ', [dev.TJ])); %#ok<AGROW>
+            'thermal', struct('iter', 0, 'converged', true, 'runaway', false, 'TJ', [dev.TJ]), ...
+            'passive', passiveOf(out)); %#ok<AGROW>
         return
     end
     if opt.verbose
@@ -64,4 +69,8 @@ if isempty(eol), tf = false; return; end
 if strcmpi(mode, 'first'), tf = true; return; end
 hit = cellfun(@(s) strtok(s), eol, 'UniformOutput', false);
 tf = all(ismember({dev.Name}, hit)) || any(strcmp(eol, 'thermal runaway'));
+end
+
+function q = passiveOf(out)
+if isfield(out, 'passive'), q = out.passive; else, q = []; end
 end

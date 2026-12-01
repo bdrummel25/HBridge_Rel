@@ -40,7 +40,7 @@ The estimates in this document use the present simulated operating point. All va
 | Switching frequency | 100 kHz | A03 |
 | Load current | about 15 A peak | A04 |
 | Loss per device | about 5 W (hot) and 3.7 W (cool) | – |
-| Junction temperature | about 150 °C for U5 (hot position), about 31 °C for U6 to U8 | A10 to A14 |
+| Junction temperature | about 150 °C for all four devices since 2026-12-01. Before that, U5 was at about 150 °C and U6 to U8 at about 31 °C. | A10 to A14 |
 | Gate cycles | 3.6×10<sup>11</sup> in 1000 h; 10<sup>11</sup> in about 280 h | – |
 
 ## 2. Summary of the mechanisms
@@ -354,6 +354,8 @@ At +18 V and −5 V, the oxide operates within the rated window. Intrinsic TDDB 
 The framework sums the V<sub>th</sub> terms in `applyDamage.m`. PBTI and GSI raise V<sub>th</sub>. NBTI and the off-state term lower it. With the present constants, the net shift is about +0.16 V in 1000 h for both the hot and the cool devices. The hot device has more PBTI, but more NBTI cancels it. A readout of the net V<sub>th</sub> alone therefore cannot show which mechanism moved.
 
 ### Temperature contrast mainly tests the package and the vendor temperature model
+
+Since 2026-12-01, all four devices run near 150 °C [A12]. This paragraph applies if a cool position is used again.
 
 The hot device runs near 150 °C and the cool devices near 31 °C. With the literature values of E<sub>a</sub> and n, this contrast changes the BTI shift by about 10 %. GSI has no significant temperature dependence. The contrast will therefore mainly test the thermal path, the package and the temperature dependence of the vendor model [A17]. It will not identify the BTI activation energies.
 

@@ -2,7 +2,7 @@ function dev = deviceState()
 %DEVICESTATE  State of the four MOSFETs: position, thermal path, aging parameters and damage.
 %
 %   dev = deviceState();
-%   dev(1).Tref = 142;      % U5 on a hot plate
+%   dev(2).Tref = 25;       % U6 at ambient instead of on the hot plate
 %
 %   This structure is the one place for device parameters. A B1505A readout or a
 %   step of the aging loop changes it, and hbridgeParams writes the simulation
@@ -26,9 +26,10 @@ function dev = deviceState()
 %     D       damage states of the degradation mechanisms (see degradationLaws)
 
 names = {'U5', 'U6', 'U7', 'U8'};
-role  = {'hot', 'cool', 'cool', 'cool'};          % [A13]
+role  = {'hot', 'hot', 'hot', 'hot'};            % [A13] all four at about 150 degC (2026-12-01)
 rth   = [1.5, 1.5, 1.5, 1.5];                     % K/W [A10, A11]
-tref  = [142, 25, 25, 25];                        % degC [A12]: U5 on a hot plate, Tj about 150 degC at about 5 W
+tref  = [142, 142, 142, 142];                     % degC [A12]: every device on a hot plate, Tj about 150 degC at about 5 W
+% For a hot/cool contrast, set the cool positions to ambient, for example tref = [142, 25, 25, 25].
 D0 = struct('pbti', 0, 'nbti', 0, 'off', 0, 'hci', 0, 'redg', 0, 'gsi', 0);
 for k = numel(names):-1:1
     dev(k) = struct('Name', names{k}, 'Role', role{k}, 'TJ', 27, 'DVTO', 0, 'KP0', 1, ...

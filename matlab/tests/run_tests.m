@@ -19,10 +19,12 @@ fx = fullfile(root, 'tests', 'fixtures', 'ltspice26');
 
 tests = {@() testRaw(fx), @() testLog(fx), @() testLogMeasFail(fx), @() testSummary(fx), ...
          @() testParams(root), @() testRewriteIncludes(), @() testBuildInclude(), ...
-         @() testRates(fx), @() testAgingStep(), @() testThermal(fx), @() testAgingRun(fx)};
+         @() testRates(fx), @() testAgingStep(), @() testThermal(fx), @() testAgingRun(fx), ...
+         @() testPassives(fx, root)};
 names = {'raw reader', 'log reader', 'log with failed .meas', 'run summary vs .meas', ...
          'parameters vs schematic', 'include rewriting', 'include builder', ...
-         'damage rates', 'aging step', 'thermal loop (mock simulator)', 'aging loop (mock simulator)'};
+         'damage rates', 'aging step', 'thermal loop (mock simulator)', 'aging loop (mock simulator)', ...
+         'passive parts'};
 nFail = 0;
 for k = 1:numel(tests)
     try
@@ -164,7 +166,7 @@ end
 function testThermal(fx)
 r = readLTspiceRaw(fullfile(fx, 'HBridge_aging.raw'));
 sim = @(ckt, dev) mockSim(r, dev);
-dev = deviceState();
+dev = contrastState();
 [dev, out, info] = thermalSolve(sim, hbridgeCircuit(), dev, struct('verbose', false));
 assert(info.converged && ~info.runaway, 'thermal convergence');
 Texp = [dev.Tref] + out.P .* [dev.Rth];
@@ -175,12 +177,57 @@ end
 function testAgingRun(fx)
 r = readLTspiceRaw(fullfile(fx, 'HBridge_aging.raw'));
 sim = @(ckt, dev) mockSim(r, dev);
-[hist, dev] = agingRun(sim, hbridgeCircuit(), deviceState(), degradationLaws(), ...
+[hist, dev] = agingRun(sim, hbridgeCircuit(), contrastState(), degradationLaws(), ...
                        struct('verbose', false, 'maxIter', 200, 'maxHours', 10000));
 assert(all(diff([hist.hours]) > 0), 'time must increase');
 assert(hist(end).hours >= 10000 || ~isempty(hist(end).eol), 'the loop must stop at maxHours or end of life');
 assert(dev(1).D.pbti > dev(2).D.pbti && dev(1).D.nbti > dev(2).D.nbti, 'the hot device must accumulate more BTI damage');
 assert(all([dev.DVTO] > 0), 'net threshold shift is positive');
+end
+
+function dev = contrastState()
+% Device states with U5 on the hot plate and U6 to U8 at ambient, to test the contrast.
+dev = deviceState();
+for k = 2:4, dev(k).Tref = 25; dev(k).Role = 'cool'; end
+end
+
+function testPassives(fx, root)
+r = readLTspiceRaw(fullfile(fx, 'HBridge_aging.raw'));
+Q = hbridgePassives(r);
+q = @(n) Q(strcmp({Q.Name}, n));
+assert(numel(Q) == 14, 'part count');
+% the load current and the L1 trace agree
+assert(abs(q('L1').Ipk - max(abs(ltTrace(r, 'I(L1)')))) < 1e-9, 'L1 peak current');
+% Kirchhoff: L1 current = L2 current + R13 current
+assert(abs(q('L1').Irms - sqrt(q('L2').Irms^2 + q('R13').Irms^2)) / q('L1').Irms < 0.05, 'load branch currents');
+% power balance: R13 takes most of Pout
+S = hbridgeRunSummary(r, 10e-6);
+assert(q('R13').Pavg > 0 && q('R13').Pavg < 1.05 * S.Pout, 'R13 power');
+% the bus sits near 800 V and the switch nodes swing over it
+assert(abs(q('C1').Vpk - 800) < 20 && q('A').Vpp > 780 && q('A').dvdt > 1, 'bus and switch node');
+assert(q('V10').Pavg > S.Pin, 'V10 also feeds R1');
+% the values in hbridgePassiveValues match the schematic [A42]
+asc = fileread(fullfile(root, 'spice', 'HBridge_aging.asc'));
+val = hbridgePassiveValues();
+chk = {'R1', val.R1; 'R2', val.R2; 'R11', val.R11; 'R13', val.R13; 'R7', val.Rg; ...
+       'R8', val.Rg; 'R9', val.Rg; 'R10', val.Rg; 'C1', val.C1};
+for k = 1:size(chk, 1)
+    tok = regexp(asc, ['SYMATTR InstName ' chk{k, 1} '\s+SYMATTR Value (\S+)'], 'tokens', 'once');
+    if isempty(tok)   % the Value line may come before the InstName line
+        tok = regexp(asc, ['SYMATTR Value (\S+)\s+SYMATTR InstName ' chk{k, 1} '\s'], 'tokens', 'once');
+    end
+    assert(~isempty(tok), ['value of ' chk{k, 1} ' not found in the schematic']);
+    v = spiceNum(tok{1});
+    assert(abs(v - chk{k, 2}) <= 1e-9 * abs(chk{k, 2}), sprintf('%s is %s in the schematic', chk{k, 1}, tok{1}));
+end
+end
+
+function v = spiceNum(s)
+% Value of a SPICE number with a suffix, for example 60u, 1Meg, 2.2, 1n.
+tok = regexp(lower(s), '^([-+0-9.e]+)(meg|[fpnumk]?)', 'tokens', 'once');
+mult = struct('f', 1e-15, 'p', 1e-12, 'n', 1e-9, 'u', 1e-6, 'm', 1e-3, 'k', 1e3, 'meg', 1e6);
+v = str2double(tok{1});
+if ~isempty(tok{2}), v = v * mult.(tok{2}); end
 end
 
 function out = mockSim(r, dev)

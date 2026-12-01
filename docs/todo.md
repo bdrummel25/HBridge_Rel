@@ -51,7 +51,7 @@ Goal: a measured starting state for every device and a measured thermal path. Sa
 
 ## 3. Other open items
 
-- [ ] **3.1 Choose the operating point and the stress levels.** The present point gives about 0.58 W in each device and about 24 °C between hot and cool. The Q2 decision point needs at least 50 °C. The expected drift must also exceed the repeatability (2.5) within the test time. [A02 to A05, A10]
+- [ ] **3.1 Choose the operating point and the stress levels.** Since 2026-12-01, all four devices run near 150 °C at +18/−5 V, 800 V and 100 kHz. The gate, bus and dV/dt stresses are at or below the datasheet recommendation, so only T<sub>j</sub> is accelerated. With the assumed laws, no device reaches end of life in 20000 h. Decide which levers to raise and on which devices (see the reply of 2026-12-01: per-leg gate levels, bus voltage phase, gate resistance for dV/dt). The expected drift must also exceed the repeatability (2.5) within the test time. [A01 to A05, A10, A12]
 - [ ] **3.1a Consider V<sub>GS,off</sub> as a control lever.** One device with V<sub>GS,off</sub> at or above about −3 V would show BTI without gate switching instability (Feil et al. 2024; see `docs/literature/checks.md`). Measure the onset for the MSC080SMB120B4 first.
 - [ ] **3.2 Correct the gate drive.** The datasheet recommends 15 to 18 V on and −5 V off. The model uses +10 V. [A05]
 - [ ] **3.3 Correct R<sub>th,jc</sub>.** The MSC080SMB120B4 datasheet gives 0.72 K/W typical and 0.93 K/W maximum. [A11]
