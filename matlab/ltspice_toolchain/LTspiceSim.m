@@ -321,7 +321,14 @@ for k = 0:numel(waits)
             % the end of its log, which states why.
             tailTxt = '';
             try
-                lgTxt = splitlines(string(fileread(logFile)));
+                fid = fopen(logFile, 'r');  b = fread(fid, Inf, '*uint8').';  fclose(fid);
+                if numel(b) >= 2 && b(2) == 0          % LTspice writes the log in UTF-16LE
+                    if b(1) == 255 && b(2) == 254, b = b(3:end); end
+                    txt = native2unicode(b, 'UTF-16LE');
+                else
+                    txt = native2unicode(b, 'ISO-8859-1');
+                end
+                lgTxt = splitlines(string(strrep(txt, char(13), '')));
                 lgTxt = lgTxt(strlength(strtrim(lgTxt)) > 0);
                 tailTxt = strjoin(cellstr(lgTxt(max(1, end - 14):end)), newline);
             catch
