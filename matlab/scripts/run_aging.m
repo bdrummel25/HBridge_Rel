@@ -46,7 +46,7 @@ title(tl, 'Aging with assumed laws (docs/assumptions.md)');
 % Each row of the table is one quantity. The plot shows the change of each
 % quantity relative to its value at t = 0, so that all parts share one axis.
 Q = reshape([hist.passive], numel(hist(1).passive), []).';   % iterations x parts
-qty = {'Ipk', 'A'; 'Irms', 'A'; 'Vpk', 'V'; 'Vpp', 'V'; 'Pavg', 'W'; 'dvdt', 'V/ns'};
+qty = {'Ipk', 'A'; 'Irms', 'A'; 'Vpk', 'V'; 'Vpp', 'V'; 'Pavg', 'W'; 'dvdt', 'V/ns'; 'dvdt1090', 'V/ns'};
 rows = {};                  % {part, quantity, unit}
 for j = 1:size(Q, 2)
     for m = 1:size(qty, 1)
