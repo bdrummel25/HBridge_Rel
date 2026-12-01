@@ -115,7 +115,7 @@ L.eol.maxTJ     = 200;      % degC   guard only; the test runs at the datasheet 
 % Step control [A36]. Each step moves the fastest parameter by delta. dtMin stops
 % the very short first steps of the n = 10 power laws.
 L.step.delta = struct('pbti', 0.02, 'nbti', 0.02, 'off', 0.02, 'hci', 0.01, 'redg', 0.8e-3, ...
-                      'gsi', 0.005, 'kp0', 0.01);
+                      'gsi', 0.01, 'kp0', 0.01);
 L.step.dtMin = 0.1 * 3600;  % s  (6 min; 1 h until 2026-12-01, then 0.01 h before the offset t0)
 L.step.dtMax = 1000 * 3600; % s
 end

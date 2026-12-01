@@ -43,6 +43,7 @@ for m = 1:opt.maxIter
     else
         [dev, out, th] = thermalSolve(simFcn, ckt, dev, opt.thermal);
     end
+    if any(isfinite(th.gain)), opt.thermal.gain0 = th.gain; end   % start the next solve with it
     R = damageRates(out.stress, dev, L);
     eol = checkEndOfLife(dev, L);
     if th.runaway, eol{end+1} = 'thermal runaway'; end %#ok<AGROW>
