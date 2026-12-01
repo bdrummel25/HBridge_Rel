@@ -4,9 +4,11 @@ The script reads the schematic and matlab_params.inc, so the description follows
 the schematic. It does three things:
   1. prints a table of every part with its value (parameters resolved) and its nets;
   2. checks that the netlist has the expected H-bridge topology and warns if not;
-  3. draws the circuit with schemdraw (PNG and SVG).
+  3. draws the circuit with schemdraw for publication (PDF, SVG and PNG at 300 dpi,
+     IEEE double-column width, no title).
 
 Run:  python python/prototypes/circuit_description.py [output folder]
+      (default output folder: docs/figures)
 Needs: schemdraw (pip install schemdraw), matplotlib.
 
 Only the LTspice symbols used in this schematic are known (res, cap, ind2, voltage,
@@ -237,98 +239,114 @@ def check_topology(nets):
 
 # ------------------------------------------------------------------ drawing
 def draw(nets, params, rows, out: Path):
-    """Fixed layout. Values, part names and gate levels come from the files."""
+    """Publication drawing: IEEE double-column width (7.16 in), 7 pt text, no title.
+
+    Fixed layout. Part names, values, gate levels and the bus voltage come from
+    the files. Saved as PDF (vector), SVG and PNG (300 dpi).
+    """
     import matplotlib
     matplotlib.use("Agg")
+    matplotlib.rcParams["font.family"] = "sans-serif"
+    matplotlib.rcParams["font.sans-serif"] = ["Arial", "Helvetica", "DejaVu Sans"]
+    matplotlib.rcParams["svg.fonttype"] = "none"
+    matplotlib.rcParams["pdf.fonttype"] = 42
     import schemdraw
     import schemdraw.elements as elm
 
     val = {r[0]: r[2].split("  (")[0] for r in rows}
     p = params
-    # MOSFET: (gate source, gate resistor, leg, Schottky diode)
-    fet = {"U5": ("V7", "R7", "A", "D1"), "U6": ("V8", "R8", "A", "D3"),
-           "U7": ("V9", "R9", "B", "D2"), "U8": ("V6", "R10", "B", "D4")}
+    minus = lambda s: s.replace("-", "\u2212")       # typographic minus sign
+    # MOSFET: (gate source, gate resistor, leg, Schottky diode, Kelvin net)
+    fet = {"U5": ("V7", "R7", "A", "D1", "S5"), "U6": ("V8", "R8", "A", "D3", "S6"),
+           "U7": ("V9", "R9", "B", "D2", "S7"), "U8": ("V6", "R10", "B", "D4", "S8")}
     yT, yB, yM = 8.0, 0.0, 4.5                       # top bus, negative bus, switch node
-    xA, xB = 10.0, 22.0                              # leg positions
-    fs = 9
+    xA, xB = 9.0, 20.0                               # leg positions
+    width_units = 27.5                               # drawing extent incl. labels
+    fs = 7
 
     with schemdraw.Drawing(show=False) as d:
-        d.config(unit=2.0, fontsize=fs)
+        d.config(unit=2.0, fontsize=fs, lw=0.9, inches_per_unit=7.16 / width_units, margin=0.2)
         # ---- source side: V10, C1, R1, R2 (current sense), R11 to ground
         d += elm.Line().at((0, yB)).to((0, 3))
-        d += elm.SourceV().at((0, 3)).up(2)
-        d += elm.Label().at((-0.7, 4.0)).label(f"V10\n{val.get('V10', '')}\nRser 10 mΩ", halign="right")
+        d += elm.SourceV().theta(90).at((0, 3)).to((0, 5))
+        d += elm.Label().at((-0.55, 4.0)).label(f"V10\n{val.get('V10', '')}\n10 m\u03a9", halign="right")
         d += elm.Line().at((0, 5)).to((0, yT))
-        for x, name, el in ((2.5, "C1", elm.Capacitor), (5.0, "R1", elm.Resistor)):
+        for x, name, el in ((2.2, "C1", elm.Capacitor), (4.2, "R1", elm.Resistor)):
             d += elm.Line().at((x, yT)).to((x, 5))
-            d += el().at((x, 5)).down(2).label(f"{name}\n{val.get(name, '')}", loc="bottom")
+            d += el().at((x, 5)).to((x, 3)).label(f"{name}\n{val.get(name, '')}", loc="bottom")
             d += elm.Line().at((x, 3)).to((x, yB))
-            d += elm.Dot().at((x, yT))
-            d += elm.Dot().at((x, yB))
-        d += elm.Line().at((0, yT)).to((5.0, yT))
-        d += elm.Resistor().at((5.0, yT)).to((7.5, yT)).label(f"R2 (sense)\n{val.get('R2', '')}")
-        d += elm.Dot().at((7.5, yT)).label("vdc", loc="top")
-        d += elm.Line().at((7.5, yT)).to((xB, yT))
+            d += elm.Dot(radius=0.08).at((x, yT))
+            d += elm.Dot(radius=0.08).at((x, yB))
+        d += elm.Line().at((0, yT)).to((4.2, yT))
+        d += elm.Resistor().at((4.2, yT)).to((6.4, yT)).label(f"R2\n{val.get('R2', '')}")
+        d += elm.Line().at((6.4, yT)).to((xB, yT))
+        d += elm.Label().at((6.6, yT + 0.3)).label("vdc", halign="left", fontsize=fs)
         d += elm.Line().at((0, yB)).to((xB, yB))
-        d += elm.Dot().at((1.2, yB))
-        d += elm.Label().at((3.6, yB - 0.45)).label("NBUS", fontsize=fs)
-        d += elm.Resistor().at((1.2, yB)).down(1.2).label(f"R11 {val.get('R11', '')}", loc="bottom")
-        d += elm.Ground()
+        d += elm.Label().at((6.6, yB - 0.35)).label("NBUS", halign="left", fontsize=fs)
+        d += elm.Dot(radius=0.08).at((1.0, yB))
+        d += elm.Resistor().at((1.0, yB)).to((1.0, yB - 1.4)).label(f"R11 {val.get('R11', '')}", loc="bottom")
+        d += elm.Ground().at((1.0, yB - 1.4))
 
-        # ---- the two legs
+        # ---- one MOSFET with its Schottky diode and gate loop
         def device(x, y_drain, u):
-            vs, rg, leg, dio = fet[u]
+            vs, rg, leg, dio, ks = fet[u]
             q = elm.NFet(bulk=False).theta(0).at((x, y_drain)).anchor("drain")   # gate on the right
             d.add(q)
-            d.add(elm.Label().at((x + 0.35, y_drain + 0.25)).label(u, loc="right", fontsize=fs))
             gx, gy = q.absanchors["gate"]
-            d.add(elm.Resistor().at((gx, gy)).right(1.4).label(f"{rg} {val.get(rg, '')}",
-                                                               fontsize=fs - 1))
+            sx, sy = q.absanchors["source"]
+            d.add(elm.Label().at((x + 0.25, y_drain + 0.3)).label(u, halign="left", fontsize=fs))
+            # gate resistor and gate source, returned to the Kelvin source
+            xr = gx + 1.3
+            d.add(elm.Resistor().at((gx, gy)).to((xr, gy)).label(f"{rg} {val.get(rg, '')}", fontsize=fs))
+            xs = xr + 0.35                             # gate source, with short leads
+            yk = sy - 0.45                             # Kelvin tap on the source lead
+            d.add(elm.Line().at((xr, gy)).to((xs, gy)))
+            d.add(elm.SourceSquare().theta(-90).at((xs, gy)).to((xs, yk)))
+            xr = xs
             on, off = p.get("VGS_ON_" + leg, float("nan")), p.get("VGS_OFF_" + leg, float("nan"))
-            d.add(elm.Dot(open=True))
-            d.add(elm.Label().at((gx + 1.55, gy)).label(f"{vs}: {on:+g}/{off:+g} V\n(to Kelvin source)",
-                                                        loc="right", fontsize=fs - 1))
+            d.add(elm.Label().at((xr + 0.6, (gy + yk) / 2)).label(minus(f"{vs}\n{on:+g}/{off:+g} V"),
+                                                                  halign="left", fontsize=fs))
+            d.add(elm.Line().at((xr, yk)).to((x, yk)))
+            d.add(elm.Dot(radius=0.06).at((x, yk)))
             # antiparallel Schottky diode on the left, cathode to the drain
             xd = x - 1.0
             d.add(elm.Line().at((x, y_drain)).to((xd, y_drain)))
-            d.add(elm.Line().at((x, y_drain - 1.5)).to((xd, y_drain - 1.5)))
-            d.add(elm.Schottky().at((xd, y_drain - 1.5)).to((xd, y_drain))
-                  .label(dio, loc="bottom", fontsize=fs - 1))
+            d.add(elm.Line().at((x, sy)).to((xd, sy)))
+            d.add(elm.Schottky().theta(90).at((xd, sy)).to((xd, y_drain)))
+            d.add(elm.Label().at((xd - 0.35, (sy + y_drain) / 2)).label(dio, halign="right", fontsize=fs))
+            return sy
 
         for x, hi, lo, node in ((xA, "U5", "U6", "A"), (xB, "U7", "U8", "B")):
             d += elm.Line().at((x, yT)).to((x, 7.0))
-            device(x, 7.0, hi)
-            d += elm.Line().at((x, 5.5)).to((x, 3.5))
-            d += elm.Dot().at((x, yM)).label(node, loc="right", ofst=(0.1, 0.25))
-            device(x, 3.5, lo)
-            d += elm.Line().at((x, 2.0)).to((x, yB))
-            d += elm.Dot().at((x, yT))
-            d += elm.Dot().at((x, yB))
+            s_hi = device(x, 7.0, hi)
+            d += elm.Line().at((x, s_hi)).to((x, 3.5))
+            d += elm.Dot(radius=0.08).at((x, yM))
+            d += elm.Label().at((x - 0.25, yM + 0.3)).label(node, halign="right", fontsize=fs)
+            s_lo = device(x, 3.5, lo)
+            d += elm.Line().at((x, s_lo)).to((x, yB))
+            d += elm.Dot(radius=0.08).at((x, yT))
+            d += elm.Dot(radius=0.08).at((x, yB))
 
         # ---- load between A and B: L1 in series with L2 || R13
-        d += elm.Line().at((xA, yM)).to((xA + 5.0, yM))
-        d += elm.Inductor2().at((xA + 5.0, yM)).to((xA + 7.0, yM)).label(f"L1\n{val.get('L1', '')}")
-        d += elm.Dot().at((xA + 7.0, yM))
-        d += elm.Inductor2().at((xA + 7.0, yM)).to((xA + 9.0, yM)).label(f"L2\n{val.get('L2', '')}")
-        d += elm.Dot().at((xA + 9.0, yM))
-        d += elm.Line().at((xA + 9.0, yM)).to((xB, yM))
-        d += elm.Line().at((xA + 7.0, yM)).to((xA + 7.0, yM - 0.9))
-        d += elm.Resistor().at((xA + 7.0, yM - 0.9)).to((xA + 9.0, yM - 0.9)).label(
-            f"R13 {val.get('R13', '')}", loc="bottom")
-        d += elm.Line().at((xA + 9.0, yM - 0.9)).to((xA + 9.0, yM))
+        x1, x2, x3 = xA + 5.8, xA + 7.3, xA + 8.7
+        d += elm.Line().at((xA, yM)).to((x1, yM))
+        d += elm.Inductor2(loops=3).at((x1, yM)).to((x2, yM)).label(f"L1\n{val.get('L1', '')}")
+        d += elm.Dot(radius=0.08).at((x2, yM))
+        d += elm.Inductor2(loops=3).at((x2, yM)).to((x3, yM)).label(f"L2\n{val.get('L2', '')}")
+        d += elm.Dot(radius=0.08).at((x3, yM))
+        d += elm.Line().at((x3, yM)).to((xB, yM))
+        d += elm.Line().at((x2, yM)).to((x2, yM - 0.8))
+        d += elm.Resistor().at((x2, yM - 0.8)).to((x3, yM - 0.8)).label(f"R13\n{val.get('R13', '')}",
+                                                                          loc="bottom")
+        d += elm.Line().at((x3, yM - 0.8)).to((x3, yM))
 
-        f = 1 / p["t_sw"] if "t_sw" in p else float("nan")
-        d += elm.Label().at((xB / 2, yT + 1.6)).label(
-            f"H-bridge model, spice/HBridge_aging.asc:  bus {eng(p.get('V_BUS', float('nan')), 'V')},  "
-            f"f = {eng(f, 'Hz')},  dead time {eng(p.get('t_dead', float('nan')), 's')},  "
-            f"Schottky T_j = {p.get('TJ_SBD', float('nan')):g} °C", fontsize=fs + 1)
         out.mkdir(parents=True, exist_ok=True)
-        d.save(str(out / "hbridge_circuit.svg"))
-        d.save(str(out / "hbridge_circuit.png"), dpi=200)
+        for ext, kw in (("pdf", {}), ("svg", {}), ("png", {"dpi": 300})):
+            d.save(str(out / f"hbridge_circuit.{ext}"), transparent=False, **kw)
 
 
 def main():
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("circuit_description")
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "figures"
     text, wires, flags, syms, texts = read_asc(SPICE / "HBridge_aging.asc")
     params = read_params(SPICE / "matlab_params.inc", text)
     nets = netlist(wires, flags, syms)
@@ -356,7 +374,7 @@ def main():
     probs = check_topology(nets)
     print("\nTopology check: " + ("OK" if not probs else "; ".join(probs)))
     draw(nets, params, rows, out)
-    print(f"\nDrawing written to {out / 'hbridge_circuit.png'} and .svg")
+    print(f"\nDrawing written to {out}: hbridge_circuit.pdf, .svg and .png")
 
 
 if __name__ == "__main__":
