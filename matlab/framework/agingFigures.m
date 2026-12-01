@@ -227,33 +227,39 @@ end
 
 % ------------------------------------------------------------------ figure 3
 function f = fig3(A, S, figDir)
-qn = struct('Ipk', 'peak current', 'Irms', 'RMS current', 'Vpk', 'peak voltage', ...
-            'Vpp', 'ripple voltage', 'Pavg', 'power', 'dvdt', 'peak dV/dt', ...
-            'dvdt1090', 'dV/dt (10-90 %)');
+% Dot: change from t = 0 to the end. Grey bar: +- the period-to-period noise at
+% t = 0. A dot inside its bar is a change that the simulation does not resolve.
+qn = struct('Ipk', 'peak current', 'Irms', 'RMS current', 'Iavg', 'mean current', ...
+            'Vpk', 'peak voltage', 'Pavg', 'power', 'dvdt1090', 'dV/dt (10-90 %)');
 n = numel(A.pas);
-chg = zeros(n, 1);  lab = cell(n, 1);
+chg = zeros(n, 1);  nz = zeros(n, 1);  lab = cell(n, 1);
 for k = 1:n
     v = A.pas(k).v;
     chg(k) = 100 * (v(end) - v(1)) / abs(v(1));
+    nz(k) = 100 * A.pas(k).noise / abs(v(1));
     lab{k} = sprintf('%s %s', A.pas(k).Part, qn.(A.pas(k).Qty));
 end
 ok = isfinite(chg);
-chg = chg(ok);  lab = lab(ok);
-[chg, i] = sort(chg);  lab = lab(i);
+chg = chg(ok);  nz = nz(ok);  lab = lab(ok);
+nz(~isfinite(nz)) = 0;
+[chg, i] = sort(chg);  nz = nz(i);  lab = lab(i);
 n = numel(chg);
-fig = newFig('HBridge: fig3 passive change', S.col1, 0.6 + 0.16 * n);
+fig = newFig('HBridge: fig3 passive change', S.col1, 0.7 + 0.17 * n);
 ax = axes(fig);
 styleAxes(ax, S);
 y = (1:n).';
-lim = max(1.6 * max(abs(chg)), 1e-3);
-xline(ax, 0, 'Color', S.ink2, 'LineWidth', 0.6);
+lim = max([1.3 * max(abs(chg)); 1.3 * max(nz); 1e-3]);
 for k = 1:n
-    plot(ax, [0, chg(k)], [y(k), y(k)], 'Color', S.grid, 'LineWidth', 1.0);
+    if nz(k) > 0
+        patch(ax, [-nz(k), nz(k), nz(k), -nz(k)], y(k) + [-0.3, -0.3, 0.3, 0.3], S.grid, ...
+              'EdgeColor', 'none');
+    end
 end
+xline(ax, 0, 'Color', S.ink2, 'LineWidth', 0.6);
 plot(ax, chg, y, 'o', 'MarkerSize', 4.5, 'MarkerFaceColor', S.legA, 'MarkerEdgeColor', 'w');
 for k = 1:n
-    if chg(k) >= 0, ha = 'left'; dx = 0.03 * lim; else, ha = 'right'; dx = -0.03 * lim; end
-    text(ax, chg(k) + dx, y(k), sprintf('%+.2f', chg(k)), 'HorizontalAlignment', ha, ...
+    if chg(k) >= 0, ha = 'left'; dx = 0.04 * lim; else, ha = 'right'; dx = -0.04 * lim; end
+    text(ax, chg(k) + dx, y(k), sprintf('%+.3f', chg(k)), 'HorizontalAlignment', ha, ...
          'FontName', S.font, 'FontSize', S.fsSmall, 'Color', S.ink2);
 end
 set(ax, 'YTick', y, 'YTickLabel', lab, 'YLim', [0.4, n + 0.6], 'XLim', [-lim, lim], ...

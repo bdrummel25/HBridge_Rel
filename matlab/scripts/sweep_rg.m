@@ -20,7 +20,7 @@ dev = deviceState();
 for k = 1:numel(dev), dev(k).TJ = TJ; end
 
 n = numel(rgList);
-res = struct('Rg', num2cell(rgList), 'dvdtA', NaN, 'dvdtB', NaN, 'avgA', NaN, 'avgB', NaN, 'VdsMax', NaN, ...
+res = struct('Rg', num2cell(rgList), 'avgA', NaN, 'avgB', NaN, 'VdsMax', NaN, ...
              'VgsMin', NaN(1, 4), 'VgsMax', NaN(1, 4), 'P', NaN(1, 4), 'IL1max', NaN);
 for i = 1:n
     ckt = ckt0;
@@ -29,8 +29,6 @@ for i = 1:n
     fprintf('Rg = %.2f Ohm\n', rgList(i));
     out = hbridgeSimulate(sim, ckt, dev, 'rgsweep');
     q = @(name) out.passive(strcmp({out.passive.Name}, name));
-    res(i).dvdtA  = q('A').dvdt;
-    res(i).dvdtB  = q('B').dvdt;
     res(i).avgA   = q('A').dvdt1090;
     res(i).avgB   = q('B').dvdt1090;
     res(i).VdsMax = max([out.S.dev.VdsMax]);
@@ -42,12 +40,12 @@ end
 
 fprintf('\nGate resistance sweep at TJ = %g degC, V_BUS = %g V\n', TJ, ckt0.V_BUS);
 fprintf('Leg A: %+g / %+g V. Leg B: %+g / %+g V.\n', ckt0.VGS_ON_A, ckt0.VGS_OFF_A, ckt0.VGS_ON_B, ckt0.VGS_OFF_B);
-fprintf('Peak dV/dt is the largest step-to-step slope. 10-90 is the mean over each edge.\n');
-fprintf('%6s %9s %9s %9s %9s %9s %9s %26s %26s %26s\n', 'Rg', 'peak A', 'peak B', '10-90 A', '10-90 B', 'VdsMax', 'IL1max', ...
+fprintf('dV/dt is the mean over each edge between 10 %% and 90 %% of the swing.\n');
+fprintf('%6s %9s %9s %9s %9s %26s %26s %26s\n', 'Rg', 'dV/dt A', 'dV/dt B', 'VdsMax', 'IL1max', ...
         'VgsMin U5..U8 (V)', 'VgsMax U5..U8 (V)', 'P U5..U8 (W)');
 for i = 1:n
     r = res(i);
-    fprintf('%6.2f %9.1f %9.1f %9.1f %9.1f %9.1f %9.2f %26s %26s %26s\n', r.Rg, r.dvdtA, r.dvdtB, r.avgA, r.avgB, r.VdsMax, ...
+    fprintf('%6.2f %9.1f %9.1f %9.1f %9.2f %26s %26s %26s\n', r.Rg, r.avgA, r.avgB, r.VdsMax, ...
             r.IL1max, mat2str(r.VgsMin, 3), mat2str(r.VgsMax, 3), mat2str(r.P, 3));
 end
 ok = find(min([res.avgA; res.avgB], [], 1) >= dvdtTarget, 1);     % largest Rg whose 10-90 % rate reaches the target
@@ -62,9 +60,9 @@ save(fullfile(P.results, ['rgsweep_' datestr(now, 'yymmdd_HHMM') '.mat']), 'res'
 
 fig = reuseFigure('HBridge: gate resistance sweep');
 ax = axes(clf(fig));
-plot(ax, rgList, [res.dvdtA], 'o-', rgList, [res.dvdtB], 's-', rgList, [res.avgA], 'o--', rgList, [res.avgB], 's--');
+plot(ax, rgList, [res.avgA], 'o-', rgList, [res.avgB], 's-');
 yline(ax, dvdtTarget, '--', 'QL-10 minimum');
 xlabel(ax, 'External gate resistance R_G (\Omega)');
 ylabel(ax, 'Switch-node |dV/dt| (V/ns)');
-legend(ax, {'Leg A peak', 'Leg B peak', 'Leg A 10-90 %', 'Leg B 10-90 %'}, 'Location', 'best');
+legend(ax, {'Leg A (10-90 %)', 'Leg B (10-90 %)'}, 'Location', 'best');
 grid(ax, 'on');

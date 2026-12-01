@@ -39,11 +39,12 @@ try
 
     %% Passive parts: value at t = 0 and at the end
     fprintf('\nPassive parts: value at t = 0 and at t = %.0f h\n', A.hours(end));
-    fprintf('%-5s %-9s %12s %12s %9s  %s\n', 'Part', 'Qty', 't = 0', 't = end', 'change', 'Unit');
+    fprintf('Noise is the period-to-period spread at t = 0. A change smaller than it is not resolved.\n');
+    fprintf('%-5s %-9s %12s %12s %9s %9s  %s\n', 'Part', 'Qty', 't = 0', 't = end', 'change', 'noise', 'Unit');
     for k = 1:numel(A.pas)
         a = A.pas(k).v(1);  b = A.pas(k).v(end);
-        fprintf('%-5s %-9s %12.5g %12.5g %8.3f%%  %s\n', A.pas(k).Part, A.pas(k).Qty, a, b, ...
-                100 * (b - a) / abs(a), A.pas(k).Unit);
+        fprintf('%-5s %-9s %12.5g %12.5g %8.3f%% %8.3f%%  %s\n', A.pas(k).Part, A.pas(k).Qty, a, b, ...
+                100 * (b - a) / abs(a), 100 * A.pas(k).noise / abs(a), A.pas(k).Unit);
     end
 
     %% Figures

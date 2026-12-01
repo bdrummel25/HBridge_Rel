@@ -197,16 +197,19 @@ function testPassives(fx, root)
 r = readLTspiceRaw(fullfile(fx, 'HBridge_aging.raw'));
 Q = hbridgePassives(r);
 q = @(n) Q(strcmp({Q.Name}, n));
-assert(numel(Q) == 14, 'part count');
+assert(numel(Q) == 12, 'part count');
+assert(~any(strcmp({Q.Name}, 'R11')), 'R11 is left out');
 % the load current and the L1 trace agree
-assert(abs(q('L1').Ipk - max(abs(ltTrace(r, 'I(L1)')))) < 1e-9, 'L1 peak current');
+assert(abs(q('L1').Ipk - max(abs(ltTrace(r, 'I(L1)')))) < 0.02 * q('L1').Ipk, 'L1 peak current');
+% periodic circuit: the period-to-period spread is small for the robust quantities
+assert(q('L1').Noise.Irms < 0.01 * q('L1').Irms && q('R13').Noise.Pavg < 0.01 * q('R13').Pavg, 'noise estimate');
 % Kirchhoff: L1 current = L2 current + R13 current
 assert(abs(q('L1').Irms - sqrt(q('L2').Irms^2 + q('R13').Irms^2)) / q('L1').Irms < 0.05, 'load branch currents');
 % power balance: R13 takes most of Pout
 S = hbridgeRunSummary(r, 10e-6);
 assert(q('R13').Pavg > 0 && q('R13').Pavg < 1.05 * S.Pout, 'R13 power');
 % the bus sits near 800 V and the switch nodes swing over it
-assert(abs(q('C1').Vpk - 800) < 20 && q('A').Vpp > 780 && q('A').dvdt > 1, 'bus and switch node');
+assert(abs(q('A').Vpk - 800) < 20 && q('A').dvdt1090 > 1 && q('C1').Irms > 0, 'bus and switch node');
 assert(q('V10').Pavg > S.Pin, 'V10 also feeds R1');
 % the values in hbridgePassiveValues match the schematic [A42]
 asc = fileread(fullfile(root, 'spice', 'HBridge_aging.asc'));

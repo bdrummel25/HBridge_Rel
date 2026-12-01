@@ -28,7 +28,7 @@ ckt.V_BUS = 960;
 ckt.L_1 = 100e-6;
 ckt.L_2 = 33e-6;
 % Transient (s)
-ckt.t_stop = 200e-6;    % stop time
+ckt.t_stop = 230e-6;    % stop time: 5 saved periods, for the period-to-period noise estimate
 ckt.t_save = 180e-6;    % start of saved data
 ckt.t_max  = 1e-9;      % maximum time step
 end

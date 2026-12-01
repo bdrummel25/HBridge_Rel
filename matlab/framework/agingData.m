@@ -11,7 +11,8 @@ function A = agingData(hist, L)
 %                  each mechanism to DVTO (V), with its sign. Their sum is DVTO.
 %     mechNames    {'PBTI', 'NBTI', 'Off', 'GSI'}
 %     pas          struct array, one element per passive quantity, with fields
-%                  Part, Qty, Unit and v (nT x 1). Empty if hist has no passive data.
+%                  Part, Qty, Unit, v (nT x 1) and noise (period-to-period spread
+%                  at t = 0, same unit). Empty if hist has no passive data.
 
 nT = numel(hist);
 D = reshape([hist.dev], [], nT).';                 % nT x nD struct array
@@ -30,16 +31,18 @@ A.mech.NBTI = -reshape([dm.nbti], size(D)) .^ (1 / L.nbti.n);
 A.mech.Off  = -reshape([dm.off], size(D)) .^ (1 / L.off.n);
 A.mech.GSI  = reshape([dm.gsi], size(D));
 
-A.pas = struct('Part', {}, 'Qty', {}, 'Unit', {}, 'v', {});
+A.pas = struct('Part', {}, 'Qty', {}, 'Unit', {}, 'v', {}, 'noise', {});
 if ~isfield(hist, 'passive') || isempty(hist(1).passive), return; end
 Q = reshape([hist.passive], numel(hist(1).passive), []).';   % nT x nParts
-qty  = {'Ipk', 'Irms', 'Vpk', 'Vpp', 'Pavg', 'dvdt', 'dvdt1090'};
-unit = {'A',   'A',    'V',   'V',   'W',    'V/ns', 'V/ns'};
+qty  = {'Ipk', 'Irms', 'Iavg', 'Vpk', 'Pavg', 'dvdt1090'};
+unit = {'A',   'A',    'A',    'V',   'W',    'V/ns'};
 for j = 1:size(Q, 2)
     for m = 1:numel(qty)
         if isfield(Q(1, j), qty{m}) && ~isnan(Q(1, j).(qty{m}))
+            nz = NaN;
+            if isfield(Q(1, j), 'Noise'), nz = Q(1, j).Noise.(qty{m}); end
             A.pas(end+1) = struct('Part', Q(1, j).Name, 'Qty', qty{m}, 'Unit', unit{m}, ...
-                                  'v', [Q(:, j).(qty{m})].'); %#ok<AGROW>
+                                  'v', [Q(:, j).(qty{m})].', 'noise', nz); %#ok<AGROW>
         end
     end
 end
