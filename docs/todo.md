@@ -61,4 +61,10 @@ Goal: a measured starting state for every device and a measured thermal path. Sa
 - [ ] **3.5 Answer the kickoff questions** in `docs/kickoff_review.md` section 5: leg phase shift, hardware operating point, gate voltages, hot position and control device.
 - [ ] **3.6 Update `CLAUDE.md`.** Its "Software architecture" section still says that MATLAB scales the device parameters with temperature. The decision of 2026-11-25 replaced that.
 - [ ] **3.7 Run `run_aging.m` with LTspice** and compare it with the stand-in result.
-- [ ] **3.8 Add the board parasitics** after the layout exists, and fit them to the measured waveforms. [A06]
+- [ ] **3.8 Add the board parasitics after the circuit is built** (decided 2026-12-01: not before). Fit them to the measured waveforms (ringing frequency, overshoot, gate ringing). Make each one a parameter in `matlab_params.inc`. [A06]
+  - Power-loop inductance: drain inductance of each device, and DC-link ESL and ESR at the bridge. It sets the V<sub>DS</sub> overshoot and ringing.
+  - External gate-loop inductance, the driver output resistance and current limit, the driver delays and their mismatch. They set the gate overshoot and undershoot (minimum V<sub>GS</sub> for gate switching instability) and the effective dead time.
+  - Common-mode capacitance of the isolated high-side drivers and their supplies. At high dV/dt it can disturb V<sub>GS</sub> of U5 and U7 only.
+  - Switch-node capacitance: winding capacitance of L1 and L2, tab-to-heatsink capacitance of U6 and U8, PCB capacitance. It causes current spikes, lowers dV/dt and can remove zero-voltage switching.
+  - Load inductor core loss and saturation.
+  - Then run a sensitivity sweep of peak V<sub>DS</sub>, minimum and maximum V<sub>GS</sub>, loss and dV/dt.
