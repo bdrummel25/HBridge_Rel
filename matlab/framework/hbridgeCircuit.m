@@ -22,7 +22,8 @@ ckt.VGS_ON_B  = 18;     % V
 ckt.VGS_OFF_B = -5;     % V
 ckt.RG_A = 2.2;         % external gate resistor of U5 and U6 (Ohm); sweep_rg.m sets the dV/dt
 ckt.RG_B = 2.2;         % external gate resistor of U7 and U8 (Ohm)
-% Antiparallel SiC Schottky diodes D1 to D4 (VS-3C20ET12S2L-M3) [A46, A47]
+% Antiparallel SiC Schottky diodes D1 to D4 (VS-3C20ET12S2L-M3) [A46, A47]. Removed from
+% the schematic on 2026-12-01 (to-do 3.17); these values are unused until they return.
 ckt.TJ_SBD = 100;       % junction temperature of the diodes (degC); assumed, not solved
 ckt.LPKG_SBD = 5e-9;    % lead inductance of each diode package (H); assumed D2PAK value
 % DC bus (V) [A01]. 0.8 of the rated 1200 V, as in HTRB (AQG 324 QL-05).

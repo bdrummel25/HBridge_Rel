@@ -227,6 +227,8 @@ EXPECTED = {   # instance: {pin: net} of the H-bridge as documented in the READM
 def check_topology(nets):
     problems = []
     for inst, want in EXPECTED.items():
+        if inst.startswith("D") and inst not in nets:
+            continue                          # the Schottky diodes are optional (A46)
         if inst not in nets:
             problems.append(f"{inst} is missing")
             continue
@@ -308,7 +310,9 @@ def draw(nets, params, rows, out: Path):
                                                                   halign="left", fontsize=fs))
             d.add(elm.Line().at((xr, yk)).to((x, yk)))
             d.add(elm.Dot(radius=0.06).at((x, yk)))
-            # antiparallel Schottky diode on the left, cathode to the drain
+            # antiparallel Schottky diode on the left, cathode to the drain (if in the schematic)
+            if dio not in nets:
+                return sy
             xd = x - 1.0
             d.add(elm.Line().at((x, y_drain)).to((xd, y_drain)))
             d.add(elm.Line().at((x, sy)).to((xd, sy)))
