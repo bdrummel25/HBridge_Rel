@@ -19,6 +19,12 @@ Goal: a collection of primary sources for each degradation mechanism. Each numbe
   - [ ] Bipolar degradation of the body diode (threshold carrier density, glide activation energy, buffer layers). [A34]
   - [ ] Hot-carrier degradation in vertical SiC MOSFETs. Confirm whether it matters at the operating point. [A33]
   - [ ] Package and thermal fatigue, for later power-cycling work. [A39]
+- [ ] **1.4a Review interface-trap and border-trap models** for the device model (added 2026-12-01). Level 1 is in the code: charged traps from PBTI, NBTI and GSI lower KP0 through Coulomb scattering [A43 to A45]. Review:
+  - the mobility models for Coulomb scattering by interface and border traps, including the distance of a border trap from the channel (`wBT`) and screening in inversion;
+  - level 2: a gate-voltage-dependent occupancy of the new states, which stretches the transfer curve instead of shifting it;
+  - level 3: a subthreshold region in the subcircuit with a swing set by D<sub>it</sub> (the vendor model has a hard cut-off at V<sub>th</sub>);
+  - the temperature dependence of the trap occupancy between 293 K and 448 K;
+  - methods that separate N<sub>ot</sub> and N<sub>it</sub> in the B1505A readouts (midgap, subthreshold swing, hysteresis per JEP184).
 - [ ] **1.5 Collect the standards.** Get AEC-Q101 Rev E, AQG 324 Release 04.1/2025, JEP183A, JEP184 and JEP195. Record the exact test conditions and pass criteria. [A35]
 - [ ] **1.6 Ask Microchip** for the qualification data of the MSC080SMB120B4: HTGB, HTRB, body-diode stress and gate switching stress.
 - [ ] **1.7 Update the law forms in `degradationLaws.m`** from the checked sources, and update the register. The literature review proposes these changes:

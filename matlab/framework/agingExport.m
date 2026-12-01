@@ -6,7 +6,7 @@ function agingExport(outDir, hist, dev, ckt, L)
 %   Writes these files into outDir:
 %     aging.mat              hist, dev, ckt, L
 %     devices.csv            time and, for each device, TJ, Tref, P, DVTO, the four
-%                            DVTO contributions, KP0 and RDRIFT
+%                            DVTO contributions, DNT (cm^-2), KP0 and RDRIFT
 %     passives.csv           time and every passive-part quantity (hbridgePassives)
 %     operating_point.inc    the include-file parameters of the first step (t = 0)
 
@@ -20,9 +20,9 @@ M = A.hours;
 for j = 1:numel(A.names)
     n = A.names{j};
     cols = {A.TJ(:, j), A.Tref(:, j), A.P(:, j), A.DVTO(:, j), A.mech.PBTI(:, j), ...
-            A.mech.NBTI(:, j), A.mech.Off(:, j), A.mech.GSI(:, j), A.KP0(:, j), A.RDRIFT(:, j)};
+            A.mech.NBTI(:, j), A.mech.Off(:, j), A.mech.GSI(:, j), 1e-4 * A.DNT(:, j), A.KP0(:, j), A.RDRIFT(:, j)};
     hdr = [hdr, strcat({'TJ_degC_', 'Tref_degC_', 'P_W_', 'DVTO_V_', 'PBTI_V_', 'NBTI_V_', ...
-                        'Off_V_', 'GSI_V_', 'KP0_', 'RDRIFT_Ohm_'}, n)]; %#ok<AGROW>
+                        'Off_V_', 'GSI_V_', 'DNT_cm2_', 'KP0_', 'RDRIFT_Ohm_'}, n)]; %#ok<AGROW>
     M = [M, cols{:}]; %#ok<AGROW>
 end
 writeCsv(fullfile(outDir, 'devices.csv'), hdr, M);

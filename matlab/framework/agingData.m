@@ -6,7 +6,7 @@ function A = agingData(hist, L)
 %   Fields (nT time points, nD devices)
 %     hours        nT x 1 time (h)
 %     names        1 x nD device names
-%     TJ, P, Tref, DVTO, KP0, RDRIFT    nT x nD
+%     TJ, P, Tref, DVTO, DNT, KP0, RDRIFT    nT x nD (DNT in m^-2)
 %     mech         struct with fields PBTI, NBTI, Off, GSI: nT x nD contribution of
 %                  each mechanism to DVTO (V), with its sign. Their sum is DVTO.
 %     mechNames    {'PBTI', 'NBTI', 'Off', 'GSI'}
@@ -17,7 +17,7 @@ nT = numel(hist);
 D = reshape([hist.dev], [], nT).';                 % nT x nD struct array
 A.hours = [hist.hours].';
 A.names = {D(1, :).Name};
-f = {'TJ', 'Tref', 'DVTO', 'KP0', 'RDRIFT'};
+f = {'TJ', 'Tref', 'DVTO', 'DNT', 'KP0', 'RDRIFT'};
 for k = 1:numel(f)
     A.(f{k}) = reshape([D.(f{k})], size(D));
 end

@@ -247,7 +247,7 @@ for f = {'aging.mat', 'devices.csv', 'passives.csv', 'operating_point.inc'}
     assert(isfile(fullfile(out, f{1})), ['missing ' f{1}]);
 end
 M = dlmread(fullfile(out, 'devices.csv'), ',', 1, 0);
-assert(isequal(size(M), [nT, 1 + 4 * 10]), 'devices.csv size');
+assert(isequal(size(M), [nT, 1 + 4 * 11]), 'devices.csv size');
 assert(max(abs(M(:, 5) - A.DVTO(:, 1))) < 1e-8, 'devices.csv DVTO of U5');
 inc = fileread(fullfile(out, 'operating_point.inc'));
 assert(~isempty(strfind(inc, '.param V_BUS=960')), 'operating point');

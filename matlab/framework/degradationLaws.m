@@ -30,6 +30,7 @@ function L = degradationLaws()
 %     redg  |Id|^p during body-diode conduction, only above    RDRIFT up  [A34]
 %           the onset current IdTh
 %     gsi   gate cycles with min(Vgs) < Vcrit                   DVTO up    [A41]
+%   PBTI, NBTI and GSI also add charged traps, which lower KP0 (L.trap) [A43 to A45].
 
 L.kB = 8.617333262e-5;      % eV/K
 L.T0 = 300.15;              % K
@@ -67,6 +68,30 @@ L.redg = struct('A', 4.6e-9, 'Ea', 0.25, 'n', 1, 'p', 2, 'IdMin', 0.05, 'IdTh', 
 % assumed; they place most of the drift between 1e10 and 1e12 cycles. The data cover
 % Vgs,on of +18 to +22 V only, not +10 V.
 L.gsi  = struct('Vcrit', -3, 'kVmax', 0.025, 'Nchar', 3e11, 'beta', 0.8);
+
+% [A43 to A45] Trapped charge and channel mobility (level 1 of the interface-trap
+% model, decided 2026-12-01). The threshold shift of PBTI, NBTI and GSI is converted
+% to a density of charged traps near the channel, dNt = |dV| * Cox / q. PBTI and
+% NBTI charge border traps; GSI creates interface states. The off-state term is
+% left out, because its charge sits in the oxide over the JFET region, not over the
+% channel. Coulomb scattering by the charged traps lowers the channel mobility:
+%     1/mu = 1/mu0 + alpha*Nt,  so  KP0 = 1 / (1 + fC * dNt / Nt0)
+% with fC the fraction of the initial 1/mu that comes from Coulomb scattering by
+% the initial trap density Nt0. wBT weights border-trap charge against interface
+% charge (a border trap is farther from the channel and scatters less).
+% Nt0: integral of Dit + Dbt from Ec - 0.68 eV to Ec, measured by Brian on n-type
+% 4H-SiC MOS capacitors with an NO anneal (293 K, high-low C-V and conductance),
+% multiplied by 2 because the measurement underestimates the density. The defects
+% are mostly border traps.
+L.trap.tox   = 40e-9;                               % m       [A43]
+L.trap.Cox   = 3.9 * 8.8541878e-12 / L.trap.tox;    % F/m^2
+L.trap.q     = 1.602176634e-19;                     % C
+L.trap.E     = [0 0.015 0.03 0.05 0.10 0.155 0.19 0.23 0.255 0.32 0.355 0.40 0.45 0.50 0.555 0.62 0.68];  % Ec - Et (eV)
+L.trap.Dmeas = [17 11 8.0 6.5 4.9 3.6 3.1 2.65 2.35 1.85 1.6 1.35 1.1 0.86 0.65 0.44 0.27] * 1e11;   % cm^-2 eV^-1, read from the plot
+L.trap.kUnder = 2;                                  % measured values are low by this factor [A44]
+L.trap.Nt0   = L.trap.kUnder * trapz(L.trap.E, L.trap.Dmeas) * 1e4;   % m^-2 (3.6e11 cm^-2) [A44]
+L.trap.fC    = 0.5;                                 % -       [A45]
+L.trap.wBT   = 1.0;                                 % -       [A45]
 
 % End-of-life limits [A35]
 L.eol.absDVTO   = 0.4;      % V      20 % of VTO0

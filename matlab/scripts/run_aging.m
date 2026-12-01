@@ -28,7 +28,7 @@ try
     sim.TimeoutSec = 300;   % a normal run takes about 16 s
     simFcn = @(c, d) hbridgeSimulate(sim, c, d);
 
-    opt = struct('stop', 'first', 'maxHours', 10000, ...
+    opt = struct('stop', 'all', 'maxHours', 10000, ...   % run on until every device fails or 10000 h
                  'TjSet', 175, ...      % degC at t = 0 [A12]
                  'TjSetBy', 'Rth');     % poor cooling to 25 degC ambient; Rth then held [A10]
     [hist, dev] = agingRun(simFcn, ckt, dev, L, opt);

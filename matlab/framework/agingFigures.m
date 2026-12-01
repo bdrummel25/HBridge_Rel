@@ -4,8 +4,9 @@ function files = agingFigures(A, figDir)
 %   files = agingFigures(agingData(hist, L), fullfile(outDir, 'figures'));
 %
 %   Draws four figures and saves each as a 300 dpi PNG and a vector PDF:
-%     fig1_devices         threshold shift, loss and junction temperature
-%                          (KP0 and RDRIFT panels only if they change)
+%     fig1_devices         threshold shift, trap density, relative mobility, loss
+%                          and junction temperature (DNT, KP0 and RDRIFT panels
+%                          only if they change)
 %     fig2_mechanisms      contribution of each mechanism to DVTO, one panel per device
 %     fig3_passive_change  change of each passive-part quantity from t = 0 to the end
 %     fig4_passive_time    selected passive-part quantities against time
@@ -121,10 +122,11 @@ end
 % ------------------------------------------------------------------ figure 1
 function f = fig1(A, S, figDir)
 t = A.hours;  tmax = max(t);
-rows = {'DVTO', '\DeltaV_{TO} (V)', 1; 'P', 'Loss P (W)', 1; 'TJ', 'T_j (\circC)', 1; ...
-        'KP0', 'KP0', 1; 'RDRIFT', 'R_{DRIFT} (m\Omega)', 1e3};
+rows = {'DVTO', '\DeltaV_{TO} (V)', 1; 'DNT', '\DeltaN_t (10^{11} cm^{-2})', 1e-15; ...
+        'KP0', 'KP0 (relative mobility)', 1; 'P', 'Loss P (W)', 1; 'TJ', 'T_j (\circC)', 1; ...
+        'RDRIFT', 'R_{DRIFT} (m\Omega)', 1e3};
 keep = true(size(rows, 1), 1);
-for r = 4:5                                        % only if they change
+for r = [2, 3, 6]                                  % only if they change
     v = A.(rows{r, 1});
     keep(r) = max(abs(v(:) - v(1))) > 1e-9;
 end
