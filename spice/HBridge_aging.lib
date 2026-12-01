@@ -86,12 +86,25 @@ Emap3 104 0 value = {p0*v(102)*v(102)*(q1+q2*v(102)+q6*v(102)*v(102))
 + Vpk=1200 Iave=20 mfg=Vishay type=Schottky)
 
 * Package of the Schottky diode: lead inductance LPKG in series with the die, damped
-* by RDAMP in parallel with the inductance (LTspice Rpar). Added 2026-12-01 because
-* the bare diode model, with no inductance in the commutation path, collapsed the
-* time step to about 3e-14 s. LPKG = 5 nH is an assumed D2PAK value [A46].
-* RDAMP = 5 Ohm is about sqrt(LPKG/Cj) for Cj of 100 to 1000 pF (near critical damping).
+* by RDAMP in parallel with the inductance (LTspice Rpar). LPKG = 5 nH is an assumed
+* D2PAK value [A46]. RDAMP = 5 Ohm is about sqrt(LPKG/Cj) for Cj of 100 to 1000 pF.
+*
+* The die is a piecewise-linear diode (LTspice Ron/Vfwd model with quadratic
+* smoothing Epsilon) plus a charge-based junction capacitance. Changed 2026-12-01:
+* with the exponential model VS3C20ET12S2L (above, kept for reference) and the
+* MOSFETs at 150 degC, every start from a low bus voltage stalled at a time step
+* of about 2e-14 s. Vfwd and Ron follow a straight-line fit of VS3C20ET12S2L from 5
+* to 40 A at 25 to 175 degC (error below 0.017 V):
+*   Vfwd = 0.993 - 1.93e-3*(TJ - 25)                        V
+*   Ron  = 0.0165 + 2.107e-4*(TJ - 25) + 4.27e-7*(TJ - 25)^2  Ohm
+* Below about 2 A the forward voltage is about 0.03 to 0.05 V high. Reverse: Roff =
+* 1 GOhm (leakage not modelled), breakdown at 1500 V.
+* Capacitance: Cj = CJO/(1 + Vr/VJ)^M with CJO = 1.5 nF, VJ = 1.71 V, M = 0.485 in
+* reverse (as VS3C20ET12S2L); CJO in forward bias.
 .subckt VS3C20ET12S2L_PKG A K PARAMS: TJ=100 LPKG=5n RDAMP=5
 Lpkg A 1 {LPKG} Rpar={RDAMP}
-Dsbd 1 K VS3C20ET12S2L temp={TJ}
+Dsbd 1 K DSBDPWL
+Csbd 1 K Q=-1.5n*1.71/0.515*((1+max(-x,0)/1.71)**0.515-1)+1.5n*max(x,0)
+.model DSBDPWL D(Ron={0.0165+2.107e-4*(TJ-25)+4.27e-7*(TJ-25)**2} Vfwd={0.993-1.93e-3*(TJ-25)}
++ Roff=1G Epsilon=0.1 Vrev=1500 Rrev=1)
 .ends
-
