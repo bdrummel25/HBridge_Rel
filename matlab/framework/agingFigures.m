@@ -51,11 +51,22 @@ end
 end
 
 function fig = newFig(name, w, h)
+% Size the figure for export, and place the window so that its title bar stays
+% on the screen. Each figure is offset a little to the right of the previous one.
+persistent nOpen
+if isempty(nOpen), nOpen = 0; end
 fig = reuseFigure(name);
 fig.Color = 'w';
 fig.Units = 'inches';
-pos = fig.Position;
-fig.Position = [pos(1), pos(2), w, h];
+u = get(groot, 'Units');
+set(groot, 'Units', 'inches');
+scr = get(groot, 'ScreenSize');                    % [left bottom width height]
+set(groot, 'Units', u);
+top = scr(2) + scr(4) - 0.9;                       % leave room for the title bar and the menu
+left = scr(1) + 0.3 + 0.4 * mod(nOpen, 4);
+bottom = max(scr(2) + 0.5, top - h);
+fig.Position = [left, bottom, w, h];
+nOpen = nOpen + 1;
 end
 
 function styleAxes(ax, S)
@@ -101,7 +112,7 @@ h = plot(ax, t(pos), y(pos), 'Color', c, 'LineStyle', ls, 'LineWidth', lw, ...
          'Marker', mk, 'MarkerSize', S.ms, 'MarkerFaceColor', mfc);
 if strcmp(mk, 'none'), mk0 = 'o'; mf0 = c; else, mk0 = mk; mf0 = mfc; end
 plot(ax, S.T0, y(find(~pos, 1)), 'LineStyle', 'none', 'Marker', mk0, 'MarkerSize', S.ms, ...
-     'Color', c, 'MarkerFaceColor', mf0, 'HandleVisibility', 'off');
+     'LineWidth', lw, 'Color', c, 'MarkerFaceColor', mf0, 'HandleVisibility', 'off');
 end
 
 function letter(ax, S, s)
@@ -132,8 +143,8 @@ for r = [2, 3, 6]                                  % only if they change
 end
 rows = rows(keep, :);
 n = size(rows, 1);
-fig = newFig('HBridge: fig1 devices', S.col1, 1.2 + 1.15 * n);
-tl = tiledlayout(fig, n, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
+fig = newFig('HBridge: fig1 devices', S.col1, 1.2 + 1.25 * n);
+tl = tiledlayout(fig, n, 1, 'TileSpacing', 'normal', 'Padding', 'compact');
 ax = gobjects(n, 1);
 for r = 1:n
     ax(r) = nexttile(tl);
@@ -145,6 +156,8 @@ for r = 1:n
         h.DisplayName = st.lab;
     end
     ylabel(ax(r), rows{r, 2});
+    lo = min(v(:));  hi = max(v(:));  pad = 0.08 * max(hi - lo, 1e-6 * max(abs(hi), 1));
+    ax(r).YLim = [lo - pad, hi + pad];             % keep markers off the axis edges
     logTimeAxis(ax(r), S, tmax);
     if r < n, ax(r).XTickLabel = {}; end
     letter(ax(r), S, char('a' + r - 1));
@@ -167,8 +180,8 @@ end
 function f = fig2(A, S, figDir)
 t = A.hours;  tmax = max(t);
 nD = numel(A.names);
-fig = newFig('HBridge: fig2 mechanisms', S.col2, 2.0 + 1.9 * ceil(nD / 2));
-tl = tiledlayout(fig, ceil(nD / 2), 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+fig = newFig('HBridge: fig2 mechanisms', S.col2, 2.0 + 2.0 * ceil(nD / 2));
+tl = tiledlayout(fig, ceil(nD / 2), 2, 'TileSpacing', 'normal', 'Padding', 'compact');
 allv = [A.DVTO(:); A.mech.PBTI(:); A.mech.NBTI(:); A.mech.Off(:); A.mech.GSI(:)];
 yl = [min(allv), max(allv)];
 yl = yl + [-0.08, 0.08] * diff(yl);
@@ -188,7 +201,7 @@ for j = 1:nD
     h.DisplayName = 'Net';
     ends(end+1, 1) = A.DVTO(end, j); labs{end+1} = 'Net'; cols(end+1, :) = S.ink; %#ok<AGROW>
     logTimeAxis(ax(j), S, tmax);
-    ax(j).XLim(2) = tmax * 1.3;
+    ax(j).XLim(2) = tmax * 20;                     % room for the direct labels inside the axes
     ax(j).YLim = yl;
     directLabels(ax(j), S, tmax, ends, labs, cols);
     breakMarks(ax(j), S);
@@ -215,13 +228,13 @@ function directLabels(ax, S, tmax, ends, labs, cols)
 gap = 0.075 * diff(ax.YLim);
 yl = ys;
 for k = 2:numel(yl), yl(k) = max(yl(k), yl(k-1) + gap); end
-xl = tmax * 1.55;
+xl = tmax * 1.8;
 for k = 1:numel(idx)
     i = idx(k);
     line(ax, [tmax, xl / 1.08], [ys(k), yl(k)], 'Color', cols(i, :), 'LineWidth', 0.6, ...
          'Clipping', 'off', 'HandleVisibility', 'off');
     text(ax, xl, yl(k), labs{i}, 'FontName', S.font, 'FontSize', S.fsTick, 'Color', S.ink, ...
-         'VerticalAlignment', 'middle', 'Clipping', 'off');
+         'VerticalAlignment', 'middle', 'Clipping', 'on');
 end
 end
 
@@ -273,8 +286,8 @@ function f = fig4(A, S, figDir)
 sel = {'L1', 'Ipk', 'L1 peak current'; 'C1', 'Irms', 'C1 RMS current'; ...
        'R13', 'Pavg', 'R13 power'; 'A', 'dvdt1090', 'Switch node A dV/dt (10-90 %)'};
 t = A.hours;  tmax = max(t);
-fig = newFig('HBridge: fig4 passive time', S.col2, 3.6);
-tl = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+fig = newFig('HBridge: fig4 passive time', S.col2, 3.8);
+tl = tiledlayout(fig, 2, 2, 'TileSpacing', 'normal', 'Padding', 'compact');
 ax = gobjects(4, 1);
 for k = 1:4
     ax(k) = nexttile(tl);

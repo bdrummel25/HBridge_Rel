@@ -91,7 +91,7 @@ L.trap.Dmeas = [17 11 8.0 6.5 4.9 3.6 3.1 2.65 2.35 1.85 1.6 1.35 1.1 0.86 0.65 
 L.trap.kUnder = 2;                                  % measured values are low by this factor [A44]
 L.trap.Nt0   = L.trap.kUnder * trapz(L.trap.E, L.trap.Dmeas) * 1e4;   % m^-2 (3.6e11 cm^-2) [A44]
 L.trap.fC    = 0.5;                                 % -       [A45]
-L.trap.wBT   = 1.0;                                 % -       [A45]
+L.trap.wBT   = 0.25;                                % -       [A45] 2026-12-01: border traps scatter less
 
 % End-of-life limits [A35]
 L.eol.absDVTO   = 0.4;      % V      20 % of VTO0
@@ -102,7 +102,7 @@ L.eol.maxTJ     = 200;      % degC   guard only; the test runs at the datasheet 
 % Step control [A36]. Each step moves the fastest parameter by delta. dtMin stops
 % the very short first steps of the n = 10 power laws.
 L.step.delta = struct('pbti', 0.02, 'nbti', 0.02, 'off', 0.02, 'hci', 0.01, 'redg', 0.8e-3, ...
-                      'gsi', 0.005);
-L.step.dtMin = 1 * 3600;    % s
+                      'gsi', 0.005, 'kp0', 0.01);
+L.step.dtMin = 0.01 * 3600; % s  (36 s; was 1 h until 2026-12-01)
 L.step.dtMax = 1000 * 3600; % s
 end

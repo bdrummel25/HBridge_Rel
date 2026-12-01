@@ -8,8 +8,9 @@ function [dev, dt, lim] = agingStep(dev, R, L)
 %   Gate switching (gsi): the state is the shift dV. The step that moves it by delta
 %   is the cycle difference on the stretched-exponential curve of the present gate
 %   condition, divided by the cycle rate. Near saturation this step is Inf.
-%   The shortest step sets dt for all states, bounded by L.step.dtMin and
-%   L.step.dtMax. LIM names the device and mechanism that set the step.
+%   The shortest step sets dt for all states. The step is then halved until no
+%   device changes KP0 by more than L.step.delta.kp0. It is bounded by L.step.dtMin
+%   and L.step.dtMax. LIM names the device and mechanism that set the step.
 
 mech = {'pbti', 'nbti', 'off', 'hci', 'redg'};
 dt = L.step.dtMax;
@@ -33,10 +34,26 @@ for k = 1:numel(dev)
         end
     end
 end
+% The trap density moves KP0 through PBTI, NBTI and GSI together [A45]. Shorten the
+% step until no device changes KP0 by more than L.step.delta.kp0.
+if isfield(L.step.delta, 'kp0')
+    kp = [dev.KP0];
+    for it = 1:40
+        trial = advance(dev, R, L, dt);
+        if max(abs([trial.KP0] - kp)) <= L.step.delta.kp0 || dt <= L.step.dtMin, break; end
+        dt = dt / 2;
+        lim = 'KP0';
+    end
+end
 if dt < L.step.dtMin
     dt = L.step.dtMin;
     lim = [lim ' (dtMin)'];
 end
+dev = advance(dev, R, L, dt);
+end
+
+function dev = advance(dev, R, L, dt)
+mech = {'pbti', 'nbti', 'off', 'hci', 'redg'};
 for k = 1:numel(dev)
     for j = 1:numel(mech)
         dev(k).D.(mech{j}) = dev(k).D.(mech{j}) + max(R(k).(mech{j}), 0) * dt;

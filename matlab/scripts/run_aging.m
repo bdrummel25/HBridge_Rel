@@ -1,7 +1,7 @@
 %% run_aging.m
 % Closed aging loop on spice/HBridge_aging.asc with the assumed values in
 % docs/assumptions.md. The first iteration sets the thermal resistance to ambient
-% for TJ = 175 degC (2 or 3 LTspice runs of about 16 s). Later iterations need 1 run
+% for TJ = 150 degC (2 or 3 LTspice runs of about 16 s). Later iterations need 1 run
 % each. The run stops at 10000 h. Expect about 10 minutes.
 %
 % Every run writes a new folder results/aging_<yymmdd_HHMM>/ with
@@ -28,8 +28,8 @@ try
     sim.TimeoutSec = 300;   % a normal run takes about 16 s
     simFcn = @(c, d) hbridgeSimulate(sim, c, d);
 
-    opt = struct('stop', 'all', 'maxHours', 10000, ...   % run on until every device fails or 10000 h
-                 'TjSet', 175, ...      % degC at t = 0 [A12]
+    opt = struct('stop', 'first', 'maxHours', 10000, ...  % stop at the first device that fails
+                 'TjSet', 150, ...      % degC at t = 0 [A12]
                  'TjSetBy', 'Rth');     % poor cooling to 25 degC ambient; Rth then held [A10]
     [hist, dev] = agingRun(simFcn, ckt, dev, L, opt);
 
