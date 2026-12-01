@@ -12,5 +12,5 @@ res = sim.run(hbridgeParams(ckt, dev), 'Name', name);
 out.S = hbridgeRunSummary(res.raw, ckt.t_sw);
 out.P = [out.S.dev.P];
 out.stress = hbridgeStress(res.raw, dev);
-out.passive = hbridgePassives(res.raw);
+out.passive = hbridgePassives(res.raw, ckt);
 end

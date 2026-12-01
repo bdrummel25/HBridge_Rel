@@ -13,7 +13,8 @@ sim = LTspiceSim(fullfile(P.spice, 'HBridge_aging.asc'), 'OutputDir', P.runs);
 sim.TimeoutSec = 300;   % a normal run takes about 16 s
 simFcn = @(c, d) hbridgeSimulate(sim, c, d);
 
-opt = struct('stop', 'first', 'maxHours', 10000);
+opt = struct('stop', 'first', 'maxHours', 10000, ...
+             'TjSet', 175);   % degC: the plate is set at t = 0 for this TJ, then held [A12]
 [hist, dev] = agingRun(simFcn, ckt, dev, L, opt);
 
 stamp = datestr(now, 'yymmdd_HHMM'); %#ok<TNOW1,DATST>

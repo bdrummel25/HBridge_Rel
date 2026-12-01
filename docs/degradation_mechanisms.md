@@ -30,7 +30,9 @@ The document collects material from `docs/literature_review.md`, `docs/literatur
 
 ## 1. Operating point used for the estimates
 
-The estimates in this document use the present simulated operating point. All values are assumed until the board exists.
+The estimates in this document use the simulated operating point in the table below. All values are assumed until the board exists.
+
+**Change on 2026-12-01.** The stress test now runs harder. Leg A (U5, U6) uses +20/−8 V, and leg B (U7, U8) stays at +18/−5 V as the reference. The bus is 960 V, and all four devices run at T<sub>j</sub> = 175 °C. The gate resistance will be set for a switch-node dV/dt of at least 50 V/ns. The numbers in this document do not yet include these changes.
 
 | Quantity | Value | Register ID |
 |---|---|---|
@@ -377,12 +379,12 @@ The table lists the parameters that the H-bridge can change, and which mechanism
 
 | Lever | PBTI | NBTI | GSI | Off-state, DRB | Bipolar | Package | Parameter in the model |
 |---|---|---|---|---|---|---|---|
-| V<sub>GS,on</sub> up | Strong | – | Medium (reversal at +25 V) | – | – | Through loss | `VGS_ON` |
-| V<sub>GS,off</sub> more negative | – | Strong | Strongest | Medium | Weak | – | `VGS_OFF` |
+| V<sub>GS,on</sub> up | Strong | – | Medium (reversal at +25 V) | – | – | Through loss | `VGS_ON_A`, `VGS_ON_B` |
+| V<sub>GS,off</sub> more negative | – | Strong | Strongest | Medium | Weak | – | `VGS_OFF_A`, `VGS_OFF_B` |
 | Frequency up | – | – | Strong (more cycles) | Medium (more dV/dt events) | Weak | Through loss | `t_sw` |
-| Bus voltage up | – | – | Unknown (open question) | Strong | – | Through loss | V<sub>DC</sub> source |
+| Bus voltage up | – | – | Unknown (open question) | Strong | – | Through loss | `V_BUS` |
 | T<sub>j</sub> up (cooling or hot plate) | Weak | Uncertain | None found | Unknown | Two effects | Strong | `TJ_Ux`, `Rth`, `Tref` |
-| Gate resistance down | – | – | Medium (rise time) | Strong (dV/dt) | – | – | Subcircuit `Rg` and driver |
+| Gate resistance down | – | – | Medium (rise time) | Strong (dV/dt) | – | – | `RG_A`, `RG_B` |
 | Dead time up | – | – | – | – | Medium | – | `t_dead` |
 | Load current up | – | – | – | – | Strong if above onset | Strong | `L_1`, `L_2`, timing |
 | On/off cycling | – | – | – | – | – | Strong | Not in the model [A39] |

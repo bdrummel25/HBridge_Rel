@@ -13,9 +13,17 @@ ckt.t_sw   = 10e-6;     % switching period
 ckt.t_dead = 0.25e-6;   % dead time at each edge
 ckt.t_ps   = 0;         % delay of leg B (phase shift); keep below the start phase t_ph
 ckt.t_rf   = 10e-9;     % gate-source rise and fall time
-% Gate levels (V)
-ckt.VGS_ON  = 18;      % datasheet recommends +15 to +18 V [A05]
-ckt.VGS_OFF = -5;      % datasheet recommendation [A05]
+% Gate drive of leg A (U5, U6) and leg B (U7, U8) [A05]
+% Leg A is accelerated. Leg B stays at the datasheet recommendation (+15 to +18 V
+% on, -5 V off) as the reference. Absolute maximum: +21 / -10 V.
+ckt.VGS_ON_A  = 20;     % V
+ckt.VGS_OFF_A = -8;     % V
+ckt.VGS_ON_B  = 18;     % V
+ckt.VGS_OFF_B = -5;     % V
+ckt.RG_A = 2.2;         % external gate resistor of U5 and U6 (Ohm); sweep_rg.m sets the dV/dt
+ckt.RG_B = 2.2;         % external gate resistor of U7 and U8 (Ohm)
+% DC bus (V) [A01]. 0.8 of the rated 1200 V, as in HTRB (AQG 324 QL-05).
+ckt.V_BUS = 960;
 % Load (H). About 15 A peak at 800 V and 100 kHz [A04]
 ckt.L_1 = 100e-6;
 ckt.L_2 = 33e-6;

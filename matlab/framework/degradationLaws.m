@@ -72,7 +72,7 @@ L.gsi  = struct('Vcrit', -3, 'kVmax', 0.025, 'Nchar', 3e11, 'beta', 0.8);
 L.eol.absDVTO   = 0.4;      % V      20 % of VTO0
 L.eol.minKP0    = 0.8;      % -      20 % loss of channel mobility term
 L.eol.maxRDRIFT = 0.016;    % Ohm    20 % of the 80 mOhm rating at +18 V
-L.eol.maxTJ     = 175;      % degC   datasheet maximum junction temperature
+L.eol.maxTJ     = 200;      % degC   guard only; the test runs at the datasheet maximum of 175 degC [A35]
 
 % Step control [A36]. Each step moves the fastest parameter by delta. dtMin stops
 % the very short first steps of the n = 10 power laws.

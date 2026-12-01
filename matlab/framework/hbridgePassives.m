@@ -1,7 +1,7 @@
-function Q = hbridgePassives(raw)
+function Q = hbridgePassives(raw, ckt)
 %HBRIDGEPASSIVES  Electrical stress on the parts of the H-bridge that are not MOSFETs.
 %
-%   Q = hbridgePassives(res.raw);
+%   Q = hbridgePassives(res.raw, ckt);   % ckt from hbridgeCircuit (default)
 %
 %   Q is a struct array with one element per part or node. Each element has the
 %   fields Name, Desc and the quantities below. A quantity that does not apply to a
@@ -15,9 +15,12 @@ function Q = hbridgePassives(raw)
 %
 %   The part values below are copies of the values in spice/HBridge_aging.asc. The
 %   schematic sets them directly, not through matlab_params.inc. run_tests checks
-%   that the two agree [A42]. Temperature is not considered.
+%   that the two agree [A42]. The gate resistors come from ckt.RG_A and ckt.RG_B.
+%   Temperature is not considered.
 
+if nargin < 2 || isempty(ckt), ckt = hbridgeCircuit(); end
 val = hbridgePassiveValues();
+rg = struct('R7', ckt.RG_A, 'R8', ckt.RG_A, 'R9', ckt.RG_B, 'R10', ckt.RG_B);
 [iL1, t] = ltTrace(raw, 'I(L1)');
 V  = @(n) ltTrace(raw, ['V(' n ')']);
 I  = @(n) ltTrace(raw, ['I(' n ')']);
@@ -44,7 +47,7 @@ Q(end+1) = row(t, 'V10', 'bus source (P = supplied power)', I('V10'), vbus, -avg
 gate = {'R7', 'U5'; 'R8', 'U6'; 'R9', 'U7'; 'R10', 'U8'};
 for k = 1:size(gate, 1)
     ig = I(gate{k, 1});
-    Q(end+1) = row(t, gate{k, 1}, ['gate resistor of ' gate{k, 2}], ig, NaN, rms(ig)^2 * val.Rg); %#ok<AGROW>
+    Q(end+1) = row(t, gate{k, 1}, ['gate resistor of ' gate{k, 2}], ig, NaN, rms(ig)^2 * rg.(gate{k, 1})); %#ok<AGROW>
 end
 nodes = {'A', 'a'; 'B', 'b'};
 for k = 1:size(nodes, 1)

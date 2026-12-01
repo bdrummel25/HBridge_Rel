@@ -14,12 +14,15 @@ function [hist, dev] = agingRun(simFcn, ckt, dev, L, opt)
 %   the losses, the rates, the mechanism that limited the step and, if the simulator
 %   returns it, the stress on the passive parts (hbridgePassives).
 %
+%   opt.TjSet ([]: off). With a value (scalar or 1 x 4, degC), the first iteration
+%   sets each Tref so that the pristine device runs at TjSet. Tref then stays
+%   fixed, as a hot plate held at one setting, and Tj follows the loss.
 %   opt.maxIter (60), opt.maxHours (20000: stop when the simulated time reaches this), opt.stop ('first': stop at the first device at end of life;
 %   'all': stop when every device has reached a limit), opt.thermal (thermalSolve
 %   options), opt.verbose (true)
 
 if nargin < 5, opt = struct(); end
-def = struct('maxIter', 60, 'maxHours', 20000, 'stop', 'first', 'thermal', struct(), 'verbose', true);
+def = struct('TjSet', [], 'maxIter', 60, 'maxHours', 20000, 'stop', 'first', 'thermal', struct(), 'verbose', true);
 fn = fieldnames(def);
 for k = 1:numel(fn)
     if ~isfield(opt, fn{k}), opt.(fn{k}) = def.(fn{k}); end
@@ -31,7 +34,11 @@ hist = struct('hours', {}, 'dev', {}, 'P', {}, 'R', {}, 'limit', {}, 'eol', {}, 
               'passive', {});
 for m = 1:opt.maxIter
     if opt.verbose, fprintf('Iteration %d, t = %.1f h\n', m, tHours); end
-    [dev, out, th] = thermalSolve(simFcn, ckt, dev, opt.thermal);
+    if m == 1 && ~isempty(opt.TjSet)
+        [dev, out, th] = setPlate(simFcn, ckt, dev, opt);
+    else
+        [dev, out, th] = thermalSolve(simFcn, ckt, dev, opt.thermal);
+    end
     R = damageRates(out.stress, dev, L);
     eol = checkEndOfLife(dev, L);
     if th.runaway, eol{end+1} = 'thermal runaway'; end %#ok<AGROW>
@@ -73,4 +80,23 @@ end
 
 function q = passiveOf(out)
 if isfield(out, 'passive'), q = out.passive; else, q = []; end
+end
+
+function [dev, out, th] = setPlate(simFcn, ckt, dev, opt)
+% Run once at TJ = opt.TjSet, set Tref = TjSet - P*Rth, and solve. Repeat while
+% the loss changes with the new temperatures.
+Tset = opt.TjSet .* ones(1, numel(dev));
+for k = 1:numel(dev), dev(k).TJ = Tset(k); end
+out = simFcn(ckt, dev);
+for it = 1:5
+    for k = 1:numel(dev)
+        dev(k).Tref = Tset(k) - out.P(k) * dev(k).Rth;
+        dev(k).TJ = Tset(k);
+    end
+    if opt.verbose
+        fprintf('  plate set: Tref = %s degC for TJ = %s degC\n', mat2str([dev.Tref], 4), mat2str(Tset, 4));
+    end
+    [dev, out, th] = thermalSolve(simFcn, ckt, dev, opt.thermal);
+    if max(abs([dev.TJ] - Tset)) < 0.5, return; end
+end
 end

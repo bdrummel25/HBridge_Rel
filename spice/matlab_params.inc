@@ -3,8 +3,11 @@
 
 * Timing (s)
 .param t_sw=10e-6 t_dead=0.25e-6 t_ps=0 t_rf=10e-9
-* Gate levels (V)
-.param VGS_ON=18 VGS_OFF=-5
+* Gate levels (V) and external gate resistors (Ohm) of leg A (U5, U6) and leg B (U7, U8)
+.param VGS_ON_A=20 VGS_OFF_A=-8 RG_A=2.2
+.param VGS_ON_B=18 VGS_OFF_B=-5 RG_B=2.2
+* DC bus (V)
+.param V_BUS=960
 * Load inductances (H)
 .param L_1=100e-6 L_2=33e-6
 * Transient: stop time, start of saved data, maximum step (s)

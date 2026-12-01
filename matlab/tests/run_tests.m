@@ -209,16 +209,20 @@ assert(q('V10').Pavg > S.Pin, 'V10 also feeds R1');
 % the values in hbridgePassiveValues match the schematic [A42]
 asc = fileread(fullfile(root, 'spice', 'HBridge_aging.asc'));
 val = hbridgePassiveValues();
-chk = {'R1', val.R1; 'R2', val.R2; 'R11', val.R11; 'R13', val.R13; 'R7', val.Rg; ...
-       'R8', val.Rg; 'R9', val.Rg; 'R10', val.Rg; 'C1', val.C1};
+chk = {'R1', val.R1; 'R2', val.R2; 'R11', val.R11; 'R13', val.R13; 'C1', val.C1; ...
+       'R7', '{RG_A}'; 'R8', '{RG_A}'; 'R9', '{RG_B}'; 'R10', '{RG_B}'};
 for k = 1:size(chk, 1)
     tok = regexp(asc, ['SYMATTR InstName ' chk{k, 1} '\s+SYMATTR Value (\S+)'], 'tokens', 'once');
     if isempty(tok)   % the Value line may come before the InstName line
         tok = regexp(asc, ['SYMATTR Value (\S+)\s+SYMATTR InstName ' chk{k, 1} '\s'], 'tokens', 'once');
     end
     assert(~isempty(tok), ['value of ' chk{k, 1} ' not found in the schematic']);
-    v = spiceNum(tok{1});
-    assert(abs(v - chk{k, 2}) <= 1e-9 * abs(chk{k, 2}), sprintf('%s is %s in the schematic', chk{k, 1}, tok{1}));
+    if ischar(chk{k, 2})
+        assert(strcmp(tok{1}, chk{k, 2}), sprintf('%s is %s in the schematic', chk{k, 1}, tok{1}));
+    else
+        v = spiceNum(tok{1});
+        assert(abs(v - chk{k, 2}) <= 1e-9 * abs(chk{k, 2}), sprintf('%s is %s in the schematic', chk{k, 1}, tok{1}));
+    end
 end
 end
 
