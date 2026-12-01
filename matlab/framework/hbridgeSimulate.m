@@ -8,7 +8,20 @@ function out = hbridgeSimulate(sim, ckt, dev, name)
 %   overwrites the same run files.
 
 if nargin < 4, name = 'aging'; end
-res = sim.run(hbridgeParams(ckt, dev), 'Name', name);
+try
+    res = sim.run(hbridgeParams(ckt, dev), 'Name', name);
+catch err
+    % One retry with the conservative maximum time step [A49], if the run stopped
+    % early or failed to converge at this parameter set.
+    retryIds = {'LTspiceSim:rawIncomplete', 'LTspiceSim:incomplete', 'LTspiceSim:simError'};
+    if ~any(strcmp(err.identifier, retryIds)) || ckt.t_max <= 1e-9
+        rethrow(err);
+    end
+    fprintf(2, 'LTspice run failed (%s).\nRetrying once with t_max = 1 ns.\n', ...
+            strtok(err.message, newline));
+    ckt.t_max = 1e-9;
+    res = sim.run(hbridgeParams(ckt, dev), 'Name', name);
+end
 out.S = hbridgeRunSummary(res.raw, ckt.t_sw);
 out.P = [out.S.dev.P];
 out.stress = hbridgeStress(res.raw, dev);

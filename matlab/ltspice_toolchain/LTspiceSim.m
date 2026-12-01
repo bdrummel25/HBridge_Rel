@@ -167,7 +167,7 @@ classdef LTspiceSim < handle
 
             raw = [];
             if isfile(f.raw)
-                raw = readRawRetry(f.raw, obj.Verbose);
+                raw = readRawRetry(f.raw, obj.Verbose, f.log);
                 if lg.nSteps > 1 && raw.nSteps ~= lg.nSteps
                     warning('LTspiceSim:steps', ['Log lists %d steps but %d were found in the raw ' ...
                         'file; check raw.stepIdx before using per-step data.'], lg.nSteps, raw.nSteps);
@@ -297,12 +297,12 @@ classdef LTspiceSim < handle
     end
 end
 
-function raw = readRawRetry(file, verbose)
+function raw = readRawRetry(file, verbose, logFile)
 % Read the .raw file. If it is incomplete, wait and try again. A file that LTspice,
 % a virus scanner or a cloud-sync client (for example OneDrive on the Desktop) has
 % not yet released can be read too early, which shows as a missing "Binary:" marker
-% or a truncated data block. Retries for up to about 10 s.
-waits = [0.2 0.3 0.5 1 1 2 2 3];
+% or a truncated data block. Retries for up to about 2 s.
+waits = [0.2 0.5 1];               % about 2 s; an early-stopped run never completes
 for k = 0:numel(waits)
     try
         lastwarn('');
@@ -313,10 +313,21 @@ for k = 0:numel(waits)
         end
         return
     catch err
-        if k == numel(waits) || ~any(strcmp(err.identifier, ...
-                {'readLTspiceRaw:format', 'readLTspiceRaw:empty', 'readLTspiceRaw:open', ...
-                 'LTspiceSim:rawTruncated'}))
-            rethrow(err);
+        known = any(strcmp(err.identifier, {'readLTspiceRaw:format', 'readLTspiceRaw:empty', ...
+                    'readLTspiceRaw:open', 'LTspiceSim:rawTruncated'}));
+        if ~known, rethrow(err); end
+        if k == numel(waits)
+            % The file stayed incomplete: LTspice stopped the transient early. Show
+            % the end of its log, which states why.
+            tailTxt = '';
+            try
+                lgTxt = splitlines(string(fileread(logFile)));
+                lgTxt = lgTxt(strlength(strtrim(lgTxt)) > 0);
+                tailTxt = strjoin(cellstr(lgTxt(max(1, end - 14):end)), newline);
+            catch
+            end
+            error('LTspiceSim:rawIncomplete', ['%s has no data. LTspice probably stopped the ' ...
+                'transient early. End of the log (%s):\n%s'], file, logFile, tailTxt);
         end
         if verbose
             fprintf('LTspice: %s is not complete yet (%s); retrying in %.1f s\n', ...
