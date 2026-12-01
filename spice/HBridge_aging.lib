@@ -84,3 +84,14 @@ Emap3 104 0 value = {p0*v(102)*v(102)*(q1+q2*v(102)+q6*v(102)*v(102))
 .model VS3C20ET12S2L D(IS=1.48e-16 N=1.0 RS=0.0156 TRS1=0.01333 TRS2=2.72e-5 EG=1.505 XTI=2
 + CJO=1.5n VJ=1.71 M=0.485 FC=0.5 TT=0 BV=1500 IBV=100u
 + Vpk=1200 Iave=20 mfg=Vishay type=Schottky)
+
+* Package of the Schottky diode: lead inductance LPKG in series with the die, damped
+* by RDAMP in parallel with the inductance (LTspice Rpar). Added 2026-12-01 because
+* the bare diode model, with no inductance in the commutation path, collapsed the
+* time step to about 3e-14 s. LPKG = 5 nH is an assumed D2PAK value [A46].
+* RDAMP = 5 Ohm is about sqrt(LPKG/Cj) for Cj of 100 to 1000 pF (near critical damping).
+.subckt VS3C20ET12S2L_PKG A K PARAMS: TJ=100 LPKG=5n RDAMP=5
+Lpkg A 1 {LPKG} Rpar={RDAMP}
+Dsbd 1 K VS3C20ET12S2L temp={TJ}
+.ends
+

@@ -71,9 +71,15 @@ end
 % Antiparallel Schottky diodes [A46]: anode net, cathode net. Skipped if the run has
 % no diodes (older schematics and the test fixture).
 dio = {'D1', 'a', 'vdc', 'U5'; 'D2', 'b', 'vdc', 'U7'; 'D3', 'nbus', 'a', 'U6'; 'D4', 'nbus', 'b', 'U8'};
-if any(strcmpi(raw.varNames, 'I(D1)'))
+% Since 2026-12-01 each diode is a subcircuit with its lead inductance; its forward
+% current is the current into pin A, Ix(D1:A). Older runs have I(D1).
+if any(strcmpi(raw.varNames, 'Ix(D1:A)')), dI = @(n) ltTrace(raw, ['Ix(' n ':A)']);
+elseif any(strcmpi(raw.varNames, 'I(D1)')), dI = @(n) I(n);
+else, dI = [];
+end
+if ~isempty(dI)
     for k = 1:size(dio, 1)
-        id = I(dio{k, 1});
+        id = dI(dio{k, 1});
         vak = V(dio{k, 2}) - V(dio{k, 3});
         Q(end+1) = row(t, edges, dio{k, 1}, ['Schottky diode across ' dio{k, 4}], ...
             struct('Irms', id, 'Iavg', id, 'Pavg', vak .* id)); %#ok<AGROW>
