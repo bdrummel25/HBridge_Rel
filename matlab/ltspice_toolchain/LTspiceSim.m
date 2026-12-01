@@ -167,7 +167,7 @@ classdef LTspiceSim < handle
 
             raw = [];
             if isfile(f.raw)
-                raw = readLTspiceRaw(f.raw);
+                raw = readRawRetry(f.raw, obj.Verbose);
                 if lg.nSteps > 1 && raw.nSteps ~= lg.nSteps
                     warning('LTspiceSim:steps', ['Log lists %d steps but %d were found in the raw ' ...
                         'file; check raw.stepIdx before using per-step data.'], lg.nSteps, raw.nSteps);
@@ -296,3 +296,34 @@ classdef LTspiceSim < handle
         end
     end
 end
+
+function raw = readRawRetry(file, verbose)
+% Read the .raw file. If it is incomplete, wait and try again. A file that LTspice,
+% a virus scanner or a cloud-sync client (for example OneDrive on the Desktop) has
+% not yet released can be read too early, which shows as a missing "Binary:" marker
+% or a truncated data block. Retries for up to about 10 s.
+waits = [0.2 0.3 0.5 1 1 2 2 3];
+for k = 0:numel(waits)
+    try
+        lastwarn('');
+        raw = readLTspiceRaw(file);
+        [~, id] = lastwarn();
+        if strcmp(id, 'readLTspiceRaw:truncated') && k < numel(waits)
+            error('LTspiceSim:rawTruncated', 'truncated');
+        end
+        return
+    catch err
+        if k == numel(waits) || ~any(strcmp(err.identifier, ...
+                {'readLTspiceRaw:format', 'readLTspiceRaw:empty', 'readLTspiceRaw:open', ...
+                 'LTspiceSim:rawTruncated'}))
+            rethrow(err);
+        end
+        if verbose
+            fprintf('LTspice: %s is not complete yet (%s); retrying in %.1f s\n', ...
+                    file, err.message, waits(k + 1));
+        end
+        pause(waits(k + 1));
+    end
+end
+end
+
