@@ -52,6 +52,7 @@ Goal: a measured starting state for every device and a measured thermal path. Sa
 ## 3. Other open items
 
 - [ ] **3.1 Choose the operating point and the stress levels.** Decided 2026-12-01: leg A at +20/−8 V, leg B at +18/−5 V (reference), 960 V bus, T<sub>j</sub> = 175 °C on all four devices. Open: run `sweep_rg.m` and set `RG_A` and `RG_B` for ≥ 50 V/ns (3.1b). Check that the drift exceeds the repeatability (2.5) within the test time. [A01, A05, A12]
+- [ ] **3.1c Possible later: one bus-voltage step (960 V to 800 V)** to separate the off-state term from NBTI. Decided 2026-12-01: not now; the bus stays at 960 V. With the assumed laws the step signal is a few mV, so first compare it with the repeatability (2.5). Static HTRB and negative HTGB on spare devices (2.10) separate the two terms more directly. [A01, A32]
 - [ ] **3.1b Run `matlab/scripts/sweep_rg.m`** and set the gate resistance in `hbridgeCircuit.m`. If no value reaches 50 V/ns, the turn-off current limits dV/dt. [A05]
 - [ ] **3.1a Consider V<sub>GS,off</sub> as a control lever.** One device with V<sub>GS,off</sub> at or above about −3 V would show BTI without gate switching instability (Feil et al. 2024; see `docs/literature/checks.md`). Measure the onset for the MSC080SMB120B4 first.
 - [ ] **3.2 Correct the gate drive.** The datasheet recommends 15 to 18 V on and −5 V off. The model uses +10 V. [A05]
