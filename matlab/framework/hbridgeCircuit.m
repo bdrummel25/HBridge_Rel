@@ -37,5 +37,5 @@ ckt.L_2 = 33e-6;
 % run took 4.9 s instead of 21.8 s (150 degC, no Schottky diodes).
 ckt.t_stop = 110e-6;    % stop time: 5 saved periods, for the period-to-period noise estimate
 ckt.t_save = 60e-6;     % start of saved data (settling after the 20 us start-up ramp)
-ckt.t_max  = 5e-9;      % maximum time step
+ckt.t_max  = 2e-9;      % maximum time step (2 ns since 2026-12-01: 5 ns resolved the 10-90 % dV/dt poorly)
 end

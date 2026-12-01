@@ -14,7 +14,7 @@
 * Load inductances (H)
 .param L_1=100e-6 L_2=33e-6
 * Transient: stop time, start of saved data, maximum step (s)
-.param t_stop=110e-6 t_save=60e-6 t_max=5e-9
+.param t_stop=110e-6 t_save=60e-6 t_max=2e-9
 
 * U5
 .param TJ_U5=27 DVTO_U5=0 KP0_U5=1 KILIM_U5=1 DKD22_U5=0 RDRIFT_U5=0 RSPKG_U5=0
