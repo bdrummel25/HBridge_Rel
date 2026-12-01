@@ -1,7 +1,7 @@
 %% run_aging.m
 % Closed aging loop on spice/HBridge_aging.asc with the assumed values in
-% docs/assumptions.md. The first iteration sets the plate temperature for
-% TJ = 175 degC (2 or 3 LTspice runs of about 16 s). Later iterations need 1 run
+% docs/assumptions.md. The first iteration sets the thermal resistance to ambient
+% for TJ = 175 degC (2 or 3 LTspice runs of about 16 s). Later iterations need 1 run
 % each. The run stops at 10000 h. Expect about 10 minutes.
 %
 % Every run writes a new folder results/aging_<yymmdd_HHMM>/ with
@@ -29,7 +29,8 @@ try
     simFcn = @(c, d) hbridgeSimulate(sim, c, d);
 
     opt = struct('stop', 'first', 'maxHours', 10000, ...
-                 'TjSet', 175);   % degC: the plate is set at t = 0 for this TJ, then held [A12]
+                 'TjSet', 175, ...      % degC at t = 0 [A12]
+                 'TjSetBy', 'Rth');     % poor cooling to 25 degC ambient; Rth then held [A10]
     [hist, dev] = agingRun(simFcn, ckt, dev, L, opt);
 
     %% Save the data

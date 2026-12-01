@@ -188,6 +188,8 @@ end
 function dev = contrastState()
 % Device states with U5 on the hot plate and U6 to U8 at ambient, to test the contrast.
 dev = deviceState();
+for k = 1:4, dev(k).Rth = 1.5; end
+dev(1).Tref = 142;
 for k = 2:4, dev(k).Tref = 25; dev(k).Role = 'cool'; end
 end
 
