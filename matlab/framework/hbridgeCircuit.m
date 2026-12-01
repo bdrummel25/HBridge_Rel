@@ -32,7 +32,10 @@ ckt.V_BUS = 960;
 ckt.L_1 = 100e-6;
 ckt.L_2 = 33e-6;
 % Transient (s)
-ckt.t_stop = 230e-6;    % stop time: 5 saved periods, for the period-to-period noise estimate
-ckt.t_save = 180e-6;    % start of saved data
-ckt.t_max  = 1e-9;      % maximum time step
+% Chosen with speed_test.m on 2026-12-01 [A49]: against 1 ns and 180-230 us, the
+% losses changed by <= 0.08 %, the peak current by 0.16 % and dV/dt by 0.4 %, and a
+% run took 4.9 s instead of 21.8 s (150 degC, no Schottky diodes).
+ckt.t_stop = 110e-6;    % stop time: 5 saved periods, for the period-to-period noise estimate
+ckt.t_save = 60e-6;     % start of saved data (settling after the 20 us start-up ramp)
+ckt.t_max  = 5e-9;      % maximum time step
 end

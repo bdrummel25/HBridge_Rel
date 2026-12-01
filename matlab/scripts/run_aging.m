@@ -1,8 +1,8 @@
 %% run_aging.m
 % Closed aging loop on spice/HBridge_aging.asc with the assumed values in
 % docs/assumptions.md. The first iteration sets the thermal resistance to ambient
-% for TJ = 150 degC (2 or 3 LTspice runs of about 16 s). Later iterations need 1 run
-% each. The run stops at 10000 h. Expect about 10 minutes.
+% for TJ = 150 degC (2 or 3 LTspice runs of about 5 s). Later iterations need 2 or 3 runs
+% each. The run stops at 10000 h or at the first failure. Expect about 5 to 10 minutes.
 %
 % Every run writes a new folder results/aging_<yymmdd_HHMM>/ with
 %   log.txt              the command-window output of the run
