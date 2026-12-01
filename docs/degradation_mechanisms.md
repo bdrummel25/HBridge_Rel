@@ -25,40 +25,42 @@ The document collects material from `docs/literature_review.md`, `docs/literatur
 9. [Package and thermal fatigue](#9-package-and-thermal-fatigue)
 10. [Gate-oxide breakdown](#10-gate-oxide-breakdown)
 11. [How the mechanisms interact in this experiment](#11-how-the-mechanisms-interact-in-this-experiment)
-12. [Stress levers available on the H-bridge](#12-stress-levers-available-on-the-h-bridge)
-13. [Open questions](#13-open-questions)
+12. [Calibration of the degradation laws](#12-calibration-of-the-degradation-laws)
+13. [Stress levers available on the H-bridge](#13-stress-levers-available-on-the-h-bridge)
+14. [Open questions](#14-open-questions)
 
 ## 1. Operating point used for the estimates
 
-The estimates in this document use the simulated operating point in the table below. All values are assumed until the board exists.
-
-**Change on 2026-12-01.** The stress test now runs harder. Leg A (U5, U6) uses +20/−8 V, and leg B (U7, U8) stays at +18/−5 V as the reference. The bus is 960 V, and all four devices run at T<sub>j</sub> = 175 °C. The gate resistance will be set for a switch-node dV/dt of at least 50 V/ns. The numbers in this document do not yet include these changes.
+The estimates in this document use the simulated operating point in the table below, as of 2026-12-01. All values are assumed until the board exists. The model results come from aging run 261201_1302, which used the constants in `degradationLaws.m` of that date.
 
 | Quantity | Value | Register ID |
 |---|---|---|
 | Device | Microchip MSC080SMB120B4 (1.2 kV planar SiC MOSFET, 80 mΩ at +18 V) | – |
-| Gate drive | +18 V on, −5 V off | A05 |
-| Bus voltage | 800 V (0.67 of the rated V<sub>DS</sub>) | A02 |
-| Switching frequency | 100 kHz | A03 |
-| Load current | about 15 A peak | A04 |
-| Loss per device | about 5 W (hot) and 3.7 W (cool) | – |
-| Junction temperature | about 150 °C for all four devices since 2026-12-01. Before that, U5 was at about 150 °C and U6 to U8 at about 31 °C. | A10 to A14 |
+| Gate drive | Leg A (U5, U6): +20 / −8 V, accelerated. Leg B (U7, U8): +18 / −5 V, the datasheet recommendation and the reference. The board's isolated supplies allow at most 25 V in total, so leg A would be +18 / −7 V on the board. | A05 |
+| Bus voltage | 960 V (0.8 of the rated V<sub>DS</sub>, the HTRB level of AQG 324 QL-05) | A01 |
+| Switching frequency | 100 kHz | A02 |
+| Load current | about 18 A peak (stand-in load) | A04 |
+| Schottky diodes | On the board, an antiparallel SiC Schottky diode sits across each MOSFET. They are not in the model at present (to-do 3.17), so the body diodes carry the dead-time current. | A46 |
+| Loss per device at t = 0 | 6.7 W (leg A) and 7.2 W (leg B) at 150 °C | – |
+| Junction temperature | 150 °C at t = 0, set by poor cooling to a 25 °C ambient (about 18 K/W). The thermal resistance then stays fixed, so T<sub>j</sub> follows the loss. | A10, A12 |
 | Gate cycles | 3.6×10<sup>11</sup> in 1000 h; 10<sup>11</sup> in about 280 h | – |
+| Switch-node dV/dt (10–90 %) | about 146 V/ns (about 54 V/ns with the Schottky diodes) | A05 |
 
 ## 2. Summary of the mechanisms
 
 | Mechanism | Main observable | Driver | Temperature sensitivity | Expected effect at this operating point | Model term |
 |---|---|---|---|---|---|
-| PBTI | V<sub>th</sub> up | Positive V<sub>GS</sub>, time | Weak (E<sub>a</sub> about 0.1 eV) | About +0.2 V in 1000 h (model estimate) | `pbti` [A30] |
-| NBTI | V<sub>th</sub> down | Negative V<sub>GS</sub>, time | Uncertain (0.2 to 1.1 eV) | A few tens of mV, mostly recoverable | `nbti` [A31] |
-| GSI | V<sub>th</sub> up, R<sub>DS,on</sub> up | Bipolar gate cycles below about −3 V | None significant in one study | Tens of mV in 1000 h for a planar device at −5 V | `gsi` [A41] |
-| Off-state drain bias, DRB | V<sub>th</sub> down, I<sub>DSS</sub> up | V<sub>DS</sub> while off, dV<sub>DS</sub>/dt | Unknown | About −0.05 V in 1000 h | `off` [A32] |
+| PBTI | V<sub>th</sub> up | Positive V<sub>GS</sub>, time | Weak (E<sub>a</sub> about 0.1 eV) | The largest term: about +0.28 V (leg A) and +0.27 V (leg B) after 3508 h | `pbti` [A30] |
+| NBTI | V<sub>th</sub> down | Negative V<sub>GS</sub>, time | Uncertain (0.2 to 1.1 eV) | About −0.06 V after 3508 h; mostly recoverable in real devices | `nbti` [A31] |
+| GSI | V<sub>th</sub> up, R<sub>DS,on</sub> up | Bipolar gate cycles below about −3 V | None significant in one study | Saturates at about +0.14 V (leg A, −8 V) and +0.07 V (leg B, −5 V); explains most of the difference between the legs | `gsi` [A41] |
+| Off-state drain bias, DRB | V<sub>th</sub> down, I<sub>DSS</sub> up | V<sub>DS</sub> while off, dV<sub>DS</sub>/dt | Unknown | About −0.08 V after 3508 h at 960 V | `off` [A32] |
 | Hot carriers | g<sub>m</sub> down, V<sub>th</sub> shift | V<sub>DS</sub> and I<sub>D</sub> together | Weak or negative (in Si) | Probably negligible | `hci`, switched off [A33] |
-| Bipolar degradation | V<sub>SD</sub> up, R<sub>DS,on</sub> up | Hole density during diode conduction | Onset threshold changes with T; glide E<sub>a</sub> 0.23 to 0.27 eV | Probably zero (current density far below onset) | `redg`, with a threshold [A34] |
+| Charged traps (from PBTI, NBTI, GSI) | Channel mobility down (KP0), R<sub>DS,on</sub> up | The V<sub>th</sub> terms above, as a trap density | Through the V<sub>th</sub> terms | KP0 falls to 0.854 (leg A) and 0.899 (leg B) after 3508 h; this drives the loss and T<sub>j</sub> up | `DNT`, `KP0` [A43 to A45] |
+| Bipolar degradation | V<sub>SD</sub> up, R<sub>DS,on</sub> up | Hole density during diode conduction | Onset threshold changes with T; glide E<sub>a</sub> 0.23 to 0.27 eV | Not expected on the board: the Schottky diodes carry the dead-time current. In the model without them, the current density is far below the onset. | `redg`, with a threshold [A34] |
 | Package and thermal fatigue | R<sub>th</sub> up, V<sub>DS</sub> up | Temperature swings ΔT<sub>j</sub> | Strong (through ΔT<sub>j</sub> and T<sub>j,max</sub>) | Small, because the test runs continuously | None yet [A39] |
 | Gate-oxide breakdown | I<sub>GSS</sub> up, then short | Oxide field, time | Strong | Not expected within the test | None |
 
-The model estimates in this table come from the present constants in `degradationLaws.m`. They assume 50 % of the period at +18 V, 50 % at −5 V and 800 V while off. At 150 °C, PBTI gives +0.22 V, NBTI −0.04 V, the off-state term −0.05 V and GSI +0.03 V in 1000 h. At 31 °C, the values are +0.20 V, −0.03 V, −0.05 V and +0.03 V. The net shift is about +0.16 V for both the hot and the cool devices.
+The model results in this table come from aging run 261201_1302 (figure 2 of that run; values read from the figure are approximate). The run stopped at 3508 h, when leg A reached the 200 °C temperature guard. At that time the net shift was +0.272 V on leg A and +0.195 V on leg B. The high-side and low-side devices of each leg behave almost the same. All values depend on the assumed constants and are not predictions for the real devices.
 
 ## 3. Positive bias temperature instability (PBTI)
 
@@ -68,7 +70,7 @@ PBTI raises V<sub>th</sub> while the gate is on. A higher V<sub>th</sub> lowers 
 
 ### Relevance to typical operation
 
-Every MOSFET in a converter spends part of each period at positive gate bias. In a DAB or an H-bridge, this is close to half of the operating time. Vendor HTGB data on commercial 1.2 kV parts show +0.1 to +0.3 V after 1000 h (entries 22, 23). The test conditions are +20 to +22 V and 150 to 175 °C. In the H-bridge, all four devices see +18 V for about half of the time. The model predicts about +0.2 V in 1000 h for both hot and cool devices.
+Every MOSFET in a converter spends part of each period at positive gate bias. In a DAB or an H-bridge, this is close to half of the operating time. Vendor HTGB data on commercial 1.2 kV parts show +0.1 to +0.3 V after 1000 h (entries 22, 23). The test conditions are +20 to +22 V and 150 to 175 °C. In the H-bridge, the devices see +20 V (leg A) or +18 V (leg B) for about half of the time. In run 261201_1302, PBTI gives about +0.28 V (leg A) and +0.27 V (leg B) after 3508 h, while T<sub>j</sub> rises from 150 °C to 202 °C and 179 °C.
 
 ### Physical mechanism
 
@@ -83,9 +85,11 @@ Every MOSFET in a converter spends part of each period at positive gate bias. In
 - **Empirical power law.** ΔV<sub>th</sub> = A·t<sup>β</sup>, with β between 0.03 and 0.17 in published SiC data (entries 21, 22, 23). Bonkoungou et al. fit β ≈ 0.1 (entry 15, checked).
 - **Logarithmic law.** ΔV<sub>th</sub> = a + b·log(t). This form follows from a uniform distribution of tunnelling distances or time constants (entry 25). Over 10<sup>2</sup> to 10<sup>4</sup> h, it is almost the same as a power law with β ≈ 0.1.
 - **Physics-based trap ensemble.** Comphy uses NMP charge trapping with defect bands (entries 47, 59, 62, 63, 88). It predicts stress and recovery from one parameter set. It needs measured stress and recovery traces to fit the trap bands.
-- **Framework model [A30].** The damage state D grows at the rate R = A·exp(−E<sub>a</sub>/k<sub>B</sub>·(1/T<sub>j</sub> − 1/T<sub>0</sub>))·⟨exp(γ·V<sub>GS</sub>) for V<sub>GS</sub> > 0⟩. The shift is D<sup>1/n</sup>, so β = 1/n. The constants are A = 9.9×10<sup>−15</sup>, E<sub>a</sub> = 0.1 eV, n = 10 and γ = 0.1 /V. A is anchored to 0.25 V after 1000 h at +20 V and 175 °C.
+- **Framework model [A30, A48].** The damage state D grows at the rate R = A·exp(−E<sub>a</sub>/k<sub>B</sub>·(1/T<sub>j</sub> − 1/T<sub>0</sub>))·⟨exp(γ·V<sub>GS</sub>) for V<sub>GS</sub> > 0⟩. The shift is (D + D<sub>0</sub>)<sup>1/n</sup> − D<sub>0</sub><sup>1/n</sup>, with D<sub>0</sub> = R<sub>anchor</sub>·t<sub>0</sub> and t<sub>0</sub> = 1 h. The constants are A = 1.05×10<sup>−11</sup>, E<sub>a</sub> = 0.1 eV, n = 10 and γ = 0.1 /V. A is computed so that the law gives 0.25 V after 1000 h at +20 V and 175 °C.
 
-A property of this law form controls the sensitivity of the prediction. With a shift of (R·t)<sup>1/n</sup> and n = 10, a rate ten times higher raises the shift by only 26 %. Therefore, A, E<sub>a</sub> and γ have little effect on the predicted drift. The exponent n and the end-point anchor have a large effect.
+**Why the time offset t<sub>0</sub>.** The published exponents (β ≈ 0.1) come from readouts between about 1 h and 1000 h. A pure t<sup>1/n</sup> law extended to t = 0 has an infinite initial rate. With n = 10 it gives 40 % of the 1000 h shift after 36 s and 25 % after 4 ms. Such a fast early component exists, but it is the recoverable trapping that shows as V<sub>th</sub> hysteresis and that the JEP183A conditioning pulse sets before each readout. It therefore belongs to the R00 reference, not to the drift. With t<sub>0</sub> = 1 h the shift starts linearly from zero and follows t<sup>0.1</sup> for t ≫ t<sub>0</sub>. At the anchor, PBTI is 0.018 V after 1 h instead of 0.125 V without the offset. The first log-spaced readouts (1, 3, 10 h) will fit t<sub>0</sub>.
+
+A property of this law form controls the sensitivity of the prediction. For t ≫ t<sub>0</sub> and n = 10, a rate ten times higher raises the shift by only 26 %. Therefore, A, E<sub>a</sub> and γ have little effect on the predicted drift. The exponent n and the end-point anchor have a large effect.
 
 ### How to accelerate it
 
@@ -97,7 +101,7 @@ A property of this law form controls the sensitivity of the prediction. With a s
 ### How to isolate it in this experiment
 
 - At one operating point, PBTI, NBTI and the off-state term all scale with time. Only the exponent of the readout history and the recovery behaviour separate them.
-- The hot and cool devices cannot identify E<sub>a</sub>. A difference of about 120 °C gives a shift ratio of only about 1.1 with E<sub>a</sub> = 0.1 eV and n = 10.
+- A temperature contrast cannot identify E<sub>a</sub>. A difference of about 120 °C gives a shift ratio of only about 1.1 with E<sub>a</sub> = 0.1 eV and n = 10. Since 2026-12-01 all four devices start at the same temperature.
 - Use the JEP183A readout with a fixed conditioning pulse and a recorded delay (to-do 2.1). JEP184 describes how to separate drift, transient shift and hysteresis.
 - Stand-alone HTGB on spare devices gives a PBTI-only reference (to-do 2.10).
 
@@ -109,7 +113,7 @@ NBTI lowers V<sub>th</sub> while the gate is at negative bias. A lower V<sub>th<
 
 ### Relevance to typical operation
 
-Most SiC gate drivers use a negative off-level between −2 and −5 V. The H-bridge uses −5 V, which is the datasheet recommendation. Published negative-bias shifts are small. A trench study stayed below 50 mV after 500 h at −10 V and 150 °C. A review reports less than 0.2 V after 2500 h at −10 V and 175 °C. Both values come from excerpts and are not checked. In modern devices, most of the NBTI shift recovers (entry 18). The model predicts −0.04 V for the hot device and −0.03 V for the cool devices in 1000 h.
+Most SiC gate drivers use a negative off-level between −2 and −5 V. Leg B uses −5 V, which is the datasheet recommendation, and leg A uses −8 V. Published negative-bias shifts are small. A trench study stayed below 50 mV after 500 h at −10 V and 150 °C. A review reports less than 0.2 V after 2500 h at −10 V and 175 °C. Both values come from excerpts and are not checked. In modern devices, most of the NBTI shift recovers (entry 18). In run 261201_1302 the model gives about −0.065 V (leg A) and −0.055 V (leg B) after 3508 h.
 
 ### Physical mechanism
 
@@ -120,7 +124,7 @@ Most SiC gate drivers use a negative off-level between −2 and −5 V. The H-br
 ### Models
 
 - The same power-law, logarithmic and Comphy forms as for PBTI apply.
-- **Framework model [A31].** R = A·exp(−E<sub>a</sub>/k<sub>B</sub>·(1/T<sub>j</sub> − 1/T<sub>0</sub>))·⟨exp(γ·|V<sub>GS</sub>|) for V<sub>GS</sub> < 0⟩. The constants are A = 3.6×10<sup>−23</sup>, E<sub>a</sub> = 0.5 eV, n = 10 and γ = 0.1 /V. A is anchored to −0.05 V after 1000 h at −10 V and 150 °C.
+- **Framework model [A31].** R = A·exp(−E<sub>a</sub>/k<sub>B</sub>·(1/T<sub>j</sub> − 1/T<sub>0</sub>))·⟨exp(γ·|V<sub>GS</sub>|) for V<sub>GS</sub> < 0⟩. The same time offset t<sub>0</sub> applies as for PBTI [A48]. The constants are A = 3.79×10<sup>−20</sup>, E<sub>a</sub> = 0.5 eV, n = 10 and γ = 0.1 /V. A is computed so that the law gives −0.05 V after 1000 h at −10 V and 150 °C.
 - The model assumes no recovery [A38]. This assumption overestimates NBTI at a readout made after a long delay.
 
 ### How to accelerate it
@@ -132,7 +136,7 @@ Most SiC gate drivers use a negative off-level between −2 and −5 V. The H-br
 ### How to isolate it in this experiment
 
 - A negative gate bias also drives GSI when the gate switches. A static negative-bias stress on a spare device separates NBTI from GSI.
-- NBTI and the off-state drain-bias term act in the same half period and have the same sign. At a fixed 800 V bus, the data cannot separate them. Treat them as one fitted negative term, or change the bus voltage in one test phase.
+- NBTI and the off-state drain-bias term act in the same half period and have the same sign. At a fixed 960 V bus, the data cannot separate them. Treat them as one fitted negative term, or change the bus voltage in one test phase.
 - A recovery series after a readout (several delays) measures the recoverable fraction directly.
 
 ## 5. Gate switching instability (GSI)
@@ -143,7 +147,7 @@ GSI is a V<sub>th</sub> drift that occurs only when the gate switches between in
 
 ### Relevance to typical operation
 
-Any hard-switched or soft-switched converter with a negative gate off-level sees GSI. The H-bridge switches every device at 100 kHz between +18 V and −5 V. GSI is therefore active in all four devices. For a planar device at +18/−5 V, Bonkoungou et al. show a GSI drift of a few tens of mV at 10<sup>10</sup> to 10<sup>11</sup> cycles (entry 15, checked, read from a log-scale figure). The drift reaches several hundred mV only at −8 to −10 V. The model predicts about +0.03 V in 1000 h. GSI does not depend on temperature in the trench devices of Feil et al. The hot and cool devices should therefore drift by the same amount.
+Any hard-switched or soft-switched converter with a negative gate off-level sees GSI. The H-bridge switches every device at 100 kHz, leg A between +20 V and −8 V and leg B between +18 V and −5 V. GSI is therefore active in all four devices. For a planar device at +18/−5 V, Bonkoungou et al. show a GSI drift of a few tens of mV at 10<sup>10</sup> to 10<sup>11</sup> cycles (entry 15, checked, read from a log-scale figure). The drift reaches several hundred mV only at −8 to −10 V. In the model, the undershoot takes the minimum V<sub>GS</sub> to −8.85 V on leg A and −5.87 V on leg B, so the GSI term saturates at about +0.14 V and +0.07 V. It is the main reason why leg A drifts more. The board's active Miller clamp and its 10 Ω turn-off resistor will change the undershoot, and with it the GSI stress [A05]. GSI does not depend on temperature in the trench devices of Feil et al.
 
 ### Physical mechanism
 
@@ -168,7 +172,7 @@ The mechanism is from Feil et al. and Grasser et al. (entries 1 and 2, checked) 
 
 ### How to accelerate it
 
-- Make V<sub>GS,off</sub> more negative. This is the strongest lever. AQG 324 QL-09 uses V<sub>GS,min</sub> − 0.5 V to V<sub>GS,min</sub>, so about −10 V for this device.
+- Make V<sub>GS,off</sub> more negative. This is the strongest lever. AQG 324 QL-09 uses V<sub>GS,min</sub> − 0.5 V to V<sub>GS,min</sub>, so about −10 V for this device. On the board, the 25 V limit of the isolated supplies limits this lever: a more negative off-level requires a lower on-level.
 - Raise V<sub>GS,on</sub> up to about +20 V. Feil et al. found a reversal at +25 V, so very high levels do not simply accelerate GSI.
 - Raise the switching frequency. The drift follows the cycle count, so a higher frequency gives the same drift in less time. QL-09 allows 25 to 1000 kHz.
 - Allow larger undershoot, or use a faster gate rise time (smaller gate resistance).
@@ -190,7 +194,7 @@ In the off state, the device blocks the bus voltage. The high drain voltage prod
 
 ### Relevance to typical operation
 
-Every device in a bridge blocks the bus voltage for about half of each period. The H-bridge blocks 800 V, which is 0.67 of the rated V<sub>DS</sub>. This is above the QL-10 minimum of 0.5 V<sub>DS,max</sub>, but below the QL-05 HTRB level of 0.8 V<sub>DS,max</sub> (960 V). Published shifts are small. A 650 V planar part shifted by less than 4 % under pulsed HTRB (entry 29). Three 1.2 kV devices shifted by about −47 mV under DRB (entry 30). Another DRB study found drifts at or below 1 % after 1000 h (entry 31). These are excerpts and are not checked. The model predicts about −0.05 V in 1000 h for every device.
+Every device in a bridge blocks the bus voltage for about half of each period. The H-bridge blocks 960 V, which is 0.8 of the rated V<sub>DS</sub>. This equals the QL-05 HTRB level and is above the QL-10 minimum of 0.5 V<sub>DS,max</sub>. Published shifts are small. A 650 V planar part shifted by less than 4 % under pulsed HTRB (entry 29). Three 1.2 kV devices shifted by about −47 mV under DRB (entry 30). Another DRB study found drifts at or below 1 % after 1000 h (entry 31). These are excerpts and are not checked. In run 261201_1302 the model gives about −0.08 V after 3508 h for every device.
 
 ### Physical mechanism
 
@@ -203,21 +207,21 @@ Every device in a bridge blocks the bus voltage for about half of each period. T
 
 - No source found so far gives a voltage exponent, an activation energy or a time exponent for drain-bias ΔV<sub>th</sub>.
 - HTRB lifetime data describe oxide breakdown, not V<sub>th</sub> drift. They show steep voltage acceleration near avalanche (excerpt). Do not use them for the drift law.
-- **Framework model [A32].** R = A·exp(−E<sub>a</sub>/k<sub>B</sub>·(1/T<sub>j</sub> − 1/T<sub>0</sub>))·⟨(V<sub>DS</sub>/800 V)<sup>3</sup> while V<sub>GS</sub> < v<sub>t</sub>⟩. The constants are A = 2.9×10<sup>−20</sup>, E<sub>a</sub> = 0.1 eV, n = 10 and m = 3. Only the negative sign has support. A is anchored to −0.047 V after 1000 h. At a fixed 800 V, the exponent m has no effect and cannot be identified.
+- **Framework model [A32].** R = A·exp(−E<sub>a</sub>/k<sub>B</sub>·(1/T<sub>j</sub> − 1/T<sub>0</sub>))·⟨(V<sub>DS</sub>/800 V)<sup>3</sup> while V<sub>GS</sub> < v<sub>t</sub>⟩. The same time offset t<sub>0</sub> applies as for PBTI [A48]. The constants are A = 3.06×10<sup>−17</sup>, E<sub>a</sub> = 0.1 eV, n = 10 and m = 3. Only the negative sign has support. A is computed so that the law gives −0.047 V after 1000 h at 800 V. At a fixed bus voltage, the exponent m has no effect and cannot be identified.
 - If the test changes bus voltage or frequency, a count of high-dV/dt switching events is a better driver than the time at V<sub>DS</sub>. The DRB literature supports this driver.
 
 ### How to accelerate it
 
 - Raise V<sub>DS</sub>. HTRB uses at least 0.8 V<sub>DS,max</sub> (960 V), at T<sub>vj,max</sub>.
 - Use V<sub>GS,off</sub> at the recommended negative level during blocking. QL-05 tests at V<sub>GS</sub> = 0 and at the recommended off voltage.
-- Raise dV<sub>DS</sub>/dt and the overshoot. QL-10 requires at least 50 V/ns and an overshoot of 0.8 to 0.95 V<sub>DS,max</sub>. The H-bridge does not meet either at present. The simulated overshoot is about 804 V, and dV/dt was about 32 V/ns at the old operating point. A smaller gate resistance raises dV/dt.
+- Raise dV<sub>DS</sub>/dt and the overshoot. QL-10 requires at least 50 V/ns and an overshoot of 0.8 to 0.95 V<sub>DS,max</sub>. The simulated dV/dt (10–90 %) is about 146 V/ns without the Schottky diodes and about 54 V/ns with them, so the model meets the dV/dt condition. The simulated overshoot is only about 970 V, because the model has no parasitic inductance [A06]. A sweep of the gate resistance from 0.05 to 2.2 Ω did not change dV/dt: at turn-off with zero-voltage switching, the load current charging C<sub>oss</sub> sets it.
 - Raise the switching frequency, which raises the number of dV/dt events.
 
 ### How to isolate it in this experiment
 
-- At a fixed 800 V, the off-state term and NBTI act in the same half period with the same sign. They cannot be separated.
-- One test phase at a different bus voltage separates them, because NBTI does not depend on V<sub>DS</sub>.
-- Measure I<sub>DSS</sub> at 800 V in each readout (to-do 2.3). A rise in I<sub>DSS</sub> with no NBTI-like V<sub>th</sub> change points to this mechanism.
+- At a fixed 960 V, the off-state term and NBTI act in the same half period with the same sign. They cannot be separated.
+- One test phase at a different bus voltage separates them, because NBTI does not depend on V<sub>DS</sub>. With the assumed law the step signal is only a few mV, so static HTRB and negative HTGB on spare devices separate them more directly (to-do 3.1c, 2.10).
+- Measure I<sub>DSS</sub> at the bus voltage in each readout (to-do 2.3). A rise in I<sub>DSS</sub> with no NBTI-like V<sub>th</sub> change points to this mechanism.
 - Stand-alone HTRB on a spare device gives a drain-only reference.
 
 ## 7. Hot-carrier degradation
@@ -249,7 +253,7 @@ The evidence suggests that it does not matter under rated conditions. Direct cha
 
 ### How to isolate it in this experiment
 
-- GSI and NBTI also change g<sub>m</sub> and the subthreshold slope. B1505A readouts alone cannot attribute a `KP0` change to hot carriers.
+- GSI and NBTI also change g<sub>m</sub> and the subthreshold slope. In the model, the charged traps from PBTI, NBTI and GSI already lower `KP0` (section 11). B1505A readouts alone cannot attribute a `KP0` change to hot carriers.
 - Switch the term on only if the readouts show a g<sub>m</sub> loss that BTI and GSI cannot explain.
 
 ## 8. Bipolar degradation of the body diode
@@ -260,7 +264,7 @@ When the body diode conducts, holes and electrons recombine in the drift layer. 
 
 ### Relevance to typical operation
 
-In a bridge, the body diode conducts during the dead time and when current freewheels. Modern devices use buffer layers and substrate screening to suppress this mechanism. Commercial 1.2 kV planar parts showed reliable body diodes in one study, while deep-P+ trench parts degraded (entry 35). The onset for commercial body diodes is at about five times the nominal current, or above about 1000 A/cm<sup>2</sup> (entry 33). Buffer layers raise the demonstrated limit to 3500 A/cm<sup>2</sup> (entry 34). In the H-bridge, the diode carries the load current for about 0.25 µs per period. With an assumed active area of 0.1 cm<sup>2</sup>, 15 A is about 150 A/cm<sup>2</sup>. That is well below the onset, so the mechanism is probably inactive. The active area is not in the datasheet. The Microchip request asks for it.
+In a bridge, the body diode conducts during the dead time and when current freewheels. **On PCB048 Rev A, an antiparallel SiC Schottky diode sits across each MOSFET.** It carries most of the dead-time current, so the body diode barely conducts and the mechanism is not expected on the board. The rest of this section applies to the model without the diodes and to circuits without them. Modern devices use buffer layers and substrate screening to suppress this mechanism. Commercial 1.2 kV planar parts showed reliable body diodes in one study, while deep-P+ trench parts degraded (entry 35). The onset for commercial body diodes is at about five times the nominal current, or above about 1000 A/cm<sup>2</sup> (entry 33). Buffer layers raise the demonstrated limit to 3500 A/cm<sup>2</sup> (entry 34). In the H-bridge, the diode carries the load current for about 0.25 µs per period. With an assumed active area of 0.1 cm<sup>2</sup>, 15 A is about 150 A/cm<sup>2</sup>. That is well below the onset, so the mechanism is probably inactive. The active area is not in the datasheet. The Microchip request asks for it.
 
 ### Physical mechanism
 
@@ -290,7 +294,7 @@ In a bridge, the body diode conducts during the dead time and when current freew
 - The signature is a rise of V<sub>SD</sub> at low current with a matching rise of R<sub>DS,on</sub>. BTI and GSI do not change V<sub>SD</sub> in this way.
 - The IISB work describes a kink in V<sub>f</sub>(t) as the REDG signature, while bond-wire wear gives a smooth rise (excerpt).
 - Measure the body-diode I<sub>SD</sub>–V<sub>SD</sub> curve at V<sub>GS</sub> = −5 V in each readout (to-do 2.3).
-- The body-diode V<sub>SD</sub> is also the planned TSEP (to-do 2.6). A V<sub>SD</sub> shift from aging would corrupt the T<sub>j</sub> estimate. Entry 69 describes V<sub>SD</sub> shifts after gate switching that affect the calibration.
+- The body-diode V<sub>SD</sub> was the planned TSEP (to-do 2.6). On the board, the Schottky diode in parallel prevents an in-circuit measurement of the body-diode V<sub>SD</sub>, so the TSEP must change or be measured off the board. A V<sub>SD</sub> shift from aging would also corrupt a T<sub>j</sub> estimate. Entry 69 describes V<sub>SD</sub> shifts after gate switching that affect the calibration.
 
 ## 9. Package and thermal fatigue
 
@@ -300,7 +304,7 @@ For converters in the field, package wear-out often limits life more than the di
 
 ### Relevance to typical operation
 
-Grid-storage converters see load cycles and on/off cycles every day. Mission-profile studies of SiC converters use package wear-out as the main lifetime limit and treat T<sub>j</sub> as the main stress (entries 73, 76). In entry 74, a die-attach void of 20 % to 40 % changed Z<sub>jc</sub>(t) by up to 35 % (checked). The H-bridge test runs continuously at one operating point [A39]. The only temperature cycles come from the readout pauses. The hot device swings from about 150 °C to room temperature at each readout. The number of such cycles is small, so package fatigue is probably minor in this year's test. It becomes important for the DAB and the mission profile.
+Grid-storage converters see load cycles and on/off cycles every day. Mission-profile studies of SiC converters use package wear-out as the main lifetime limit and treat T<sub>j</sub> as the main stress (entries 73, 76). In entry 74, a die-attach void of 20 % to 40 % changed Z<sub>jc</sub>(t) by up to 35 % (checked). The H-bridge test runs continuously at one operating point [A39]. The only temperature cycles come from the readout pauses. Each device swings from 150 °C or more to room temperature at each readout. The board mounts all four MOSFETs on one fan heatsink, so they heat each other; the test will use a different, purposely inefficient cooling strategy [A15]. The number of such cycles is small, so package fatigue is probably minor in this year's test. It becomes important for the DAB and the mission profile.
 
 ### Physical mechanism
 
@@ -353,13 +357,40 @@ At +18 V and −5 V, the oxide operates within the rated window. Intrinsic TDDB 
 
 ### The net V<sub>th</sub> shift is the sum of opposite terms
 
-The framework sums the V<sub>th</sub> terms in `applyDamage.m`. PBTI and GSI raise V<sub>th</sub>. NBTI and the off-state term lower it. With the present constants, the net shift is about +0.16 V in 1000 h for both the hot and the cool devices. The hot device has more PBTI, but more NBTI cancels it. A readout of the net V<sub>th</sub> alone therefore cannot show which mechanism moved.
+The framework sums the V<sub>th</sub> terms in `applyDamage.m`. PBTI and GSI raise V<sub>th</sub>. NBTI and the off-state term lower it. In run 261201_1302 the net shift after 3508 h is +0.272 V on leg A and +0.195 V on leg B, while the positive terms alone are about +0.42 V and +0.33 V. A readout of the net V<sub>th</sub> alone therefore cannot show which mechanism moved.
 
-### Temperature contrast mainly tests the package and the vendor temperature model
+### Charged traps lower the channel mobility
 
-Since 2026-12-01, all four devices run near 150 °C [A12]. This paragraph applies if a cool position is used again.
+The framework converts the V<sub>th</sub> terms into a density of charged traps near the channel [A43 to A45]:
 
-The hot device runs near 150 °C and the cool devices near 31 °C. With the literature values of E<sub>a</sub> and n, this contrast changes the BTI shift by about 10 %. GSI has no significant temperature dependence. The contrast will therefore mainly test the thermal path, the package and the temperature dependence of the vendor model [A17]. It will not identify the BTI activation energies.
+ΔN<sub>t</sub> = (w<sub>BT</sub>·(|ΔV<sub>PBTI</sub>| + |ΔV<sub>NBTI</sub>|) + ΔV<sub>GSI</sub>)·C<sub>ox</sub>/q.
+
+- PBTI and NBTI charge existing border traps. GSI creates new interface states near E<sub>C</sub> (section 5). Charge of either sign scatters the channel electrons, so both magnitudes add.
+- A border trap sits farther from the channel than an interface state and scatters less. The weight w<sub>BT</sub> = 0.25 expresses this.
+- The off-state term is left out, because its charge sits in the oxide over the JFET region, not over the channel.
+- C<sub>ox</sub> follows from an assumed 40 nm oxide (8.63×10<sup>−8</sup> F/cm<sup>2</sup>); 0.1 V corresponds to 5.4×10<sup>10</sup> cm<sup>−2</sup>.
+
+Coulomb scattering then lowers the mobility: 1/μ = 1/μ<sub>0</sub> + α·N<sub>t</sub>, so KP0 = 1/(1 + f<sub>C</sub>·ΔN<sub>t</sub>/N<sub>t0</sub>). The initial density N<sub>t0</sub> = 3.6×10<sup>11</sup> cm<sup>−2</sup> is the integral of D<sub>it</sub> + D<sub>bt</sub> from E<sub>C</sub> − 0.68 eV to E<sub>C</sub>, measured by Brian on NO-annealed n-type 4H-SiC MOS capacitors, times 2 because the measurement underestimates the density. f<sub>C</sub> = 0.5 is the assumed fraction of the initial scattering rate that comes from these traps.
+
+In run 261201_1302, ΔN<sub>t</sub> reaches 1.23×10<sup>11</sup> cm<sup>−2</sup> on leg A and 0.81×10<sup>11</sup> cm<sup>−2</sup> on leg B, and KP0 falls to 0.854 and 0.899. This is level 1 of the trap model. Level 2 (a gate-voltage-dependent occupancy that stretches the transfer curve) and level 3 (a subthreshold region with a swing set by D<sub>it</sub>) are planned (to-do 1.4a).
+
+### Electro-thermal feedback can end the test thermally
+
+With poor cooling, the loss sets T<sub>j</sub>, and T<sub>j</sub> sets the loss. The loop gain g = R<sub>th</sub>·dP/dT<sub>j</sub> amplifies every loss change by 1/(1 − g); g ≥ 1 is thermal runaway.
+
+- In run 261201_1302 the gain rose from about 0.4 to about 0.75 as T<sub>j</sub> rose. The mobility loss raised the loss of leg A from 6.7 W to 9.5 W (+40 %), and T<sub>j</sub> rose from 150 °C to 202 °C. Leg B rose from 7.2 W to 8.8 W and from 150 °C to 179 °C.
+- The chain is: charged traps lower the mobility, the loss rises, T<sub>j</sub> rises, BTI accelerates, more traps charge. The run ended at 3508 h because leg A reached the 200 °C guard. Neither electrical limit (|ΔV<sub>TO</sub>| ≥ 0.4 V, KP0 ≤ 0.8) was reached.
+- At t = 0 leg A has the lower loss, because +20 V gives a lower R<sub>DS,on</sub> than +18 V. Its faster mobility loss overtakes this at about 800 h. The stronger gate drive is an advantage at first and a liability later.
+- An earlier run at T<sub>j</sub> = 175 °C and about 20 K/W started with g ≈ 0.8 and reached runaway within one hour of model time. A cooling strategy for the test should keep g well below 1 (to-do 3.13).
+- The 200 °C guard is not a failure criterion. The temperature limit will follow from the failure modes that start at high temperature, for example the package above 175 °C (to-do 3.18).
+
+### Passive parts do not respond to the device aging
+
+In run 261201_1302 the load, the bus and the switch nodes changed by less than their period-to-period noise. Only the mean DC input current rose, by 10.4 %. That is 8.8 W more input power, which matches the extra loss of the four devices (27.8 W to 36.5 W).
+
+### A temperature contrast would mainly test the package
+
+Since 2026-12-01 all four devices start at 150 °C [A12]. If a cool position is used again: a contrast of about 120 °C changes the BTI shift by only about 10 % with the literature values of E<sub>a</sub> and n, and GSI has no significant temperature dependence. Such a contrast would therefore mainly test the thermal path, the package and the vendor temperature model [A17], not the BTI activation energies.
 
 ### Time-driven and cycle-driven terms are proportional at one operating point
 
@@ -371,25 +402,64 @@ Consider one frequency, one bus voltage and one gate drive. The cycle count, the
 
 ### Degradation feeds back into the stress
 
-A V<sub>th</sub> rise raises R<sub>DS,on</sub> and the conduction loss. The higher loss raises T<sub>j</sub>, which changes the rates. Ceccarelli et al. imposed a V<sub>T</sub> shift of 10 % to 20 % (entry 74, checked). It raised the conduction loss by 3 % to 6 % and the switching energy by about 12 %. The framework closes this loop. It updates the subcircuit parameters, re-runs LTspice and re-solves T<sub>j</sub> at each step.
+A V<sub>th</sub> rise and a mobility loss raise R<sub>DS,on</sub> and the conduction loss. The higher loss raises T<sub>j</sub>, which changes the rates. Ceccarelli et al. imposed a V<sub>T</sub> shift of 10 % to 20 % (entry 74, checked). It raised the conduction loss by 3 % to 6 % and the switching energy by about 12 %. The framework closes this loop. It updates the subcircuit parameters, re-runs LTspice and re-solves T<sub>j</sub> at each step. In the present model the mobility loss, not the V<sub>th</sub> shift, causes most of the loss increase.
 
-## 12. Stress levers available on the H-bridge
+## 12. Calibration of the degradation laws
+
+This section records the strategy for fitting the law constants to the B1505A readouts (decided 2026-12-01; to-do 3.19). The constants in `degradationLaws.m` are placeholders until this fit is done.
+
+### The principle: LTspice is not inside the optimizer
+
+The laws turn a stress history into parameter changes. The stress is the time at each gate level, the minimum V<sub>GS</sub> and the cycle count, V<sub>DS</sub> while off, and T<sub>j</sub>. The laws do not depend on the details of the circuit model. Between two readouts the stress changes little; in run 261201_1302 the load, the bus and the switch nodes stayed constant within their noise. The fit can therefore separate the circuit from the laws.
+
+### Steps
+
+1. **Fit the device model to each readout** (to-do 2.8). Fit the subcircuit parameters (`VTO`/`DVTO`, `KP0`, and later the subthreshold parameters) to the B1505A curves. This uses the static channel equations of the subcircuit and can be done in MATLAB without LTspice.
+2. **Build one stress table for each readout interval.**
+   - Gate levels, bus voltage, frequency and cycle count: from the test settings and the logged run time.
+   - T<sub>j</sub>: measured on the board (TSEP or thermocouple), not simulated. This removes the electro-thermal loop from the fit.
+   - Waveform quantities (duty, minimum V<sub>GS</sub> including undershoot, time at V<sub>DS</sub> while off): one LTspice run per interval, with the device parameters of the last readout. About 5 s per run, so less than 2 minutes for about 20 readouts.
+3. **Fit the law constants with a fast forward model.** With the stress table fixed, the laws are closed-form expressions or a small integration over the intervals (`lawShift`, the GSI stretched exponential, the trap density and `KP0`). One evaluation for all four devices takes milliseconds. A nonlinear least-squares fit (`lsqnonlin`) needs thousands of evaluations, so seconds. A Bayesian fit (MCMC, about 10<sup>5</sup> evaluations) is also affordable and gives uncertainties for the constants.
+4. **Predict forward with the fitted laws.** Put the fitted constants into the closed loop (`run_aging.m`). Only this step needs LTspice repeatedly, including the electro-thermal feedback (5 to 10 minutes per run).
+
+### What the readouts provide
+
+- the V<sub>th</sub> shift, with the JEP183A readout and a recorded delay;
+- g<sub>m</sub> and R<sub>DS,on</sub> at a fixed V<sub>GS</sub>, which give `KP0`;
+- the subthreshold slope and the midgap point, which separate border-trap charge (N<sub>ot</sub>) from interface states (N<sub>it</sub>) and constrain f<sub>C</sub> and w<sub>BT</sub>;
+- hysteresis and recovery after the readout delay, which constrain t<sub>0</sub> and the recoverable part [A38, A48];
+- I<sub>DSS</sub> and I<sub>GSS</sub>, which flag the off-state mechanism and oxide damage.
+
+### The real limit is identifiability, not computation
+
+At one operating point several terms have the same time dependence: the off-state term and NBTI cannot be separated, and BTI and GSI only partly (section 11). A fit with all constants free would find many equally good solutions. The remedies:
+
+- literature ranges as priors (`docs/literature_review.md`, `docs/literature/checks.md`);
+- the two legs at different gate levels, which the test already has;
+- a control device with V<sub>GS,off</sub> at or above −3 V, which shows BTI without GSI (to-do 3.1a);
+- stand-alone stress tests on spare devices: HTGB at both polarities, HTRB, and gate switching stress per JEP195 (to-do 2.10).
+
+### If a fit needs the waveforms directly
+
+If a law depends on the switching transient itself, precompute a table of LTspice runs over the few parameters that matter and interpolate it during the fit. Ceccarelli et al. use this as condition mapping (entry 73). It costs a few hundred runs once, not runs inside the optimizer.
+
+## 13. Stress levers available on the H-bridge
 
 The table lists the parameters that the H-bridge can change, and which mechanisms each one drives. "Strong" means the published data show a large effect. "Weak" means a small or unknown effect.
 
 | Lever | PBTI | NBTI | GSI | Off-state, DRB | Bipolar | Package | Parameter in the model |
 |---|---|---|---|---|---|---|---|
 | V<sub>GS,on</sub> up | Strong | – | Medium (reversal at +25 V) | – | – | Through loss | `VGS_ON_A`, `VGS_ON_B` |
-| V<sub>GS,off</sub> more negative | – | Strong | Strongest | Medium | Weak | – | `VGS_OFF_A`, `VGS_OFF_B` |
+| V<sub>GS,off</sub> more negative (on the board: V<sub>GS,on</sub> − V<sub>GS,off</sub> ≤ 25 V) | – | Strong | Strongest | Medium | Weak | – | `VGS_OFF_A`, `VGS_OFF_B` |
 | Frequency up | – | – | Strong (more cycles) | Medium (more dV/dt events) | Weak | Through loss | `t_sw` |
 | Bus voltage up | – | – | Unknown (open question) | Strong | – | Through loss | `V_BUS` |
-| T<sub>j</sub> up (cooling or hot plate) | Weak | Uncertain | None found | Unknown | Two effects | Strong | `TJ_Ux`, `Rth`, `Tref` |
-| Gate resistance down | – | – | Medium (rise time) | Strong (dV/dt) | – | – | `RG_A`, `RG_B` |
-| Dead time up | – | – | – | – | Medium | – | `t_dead` |
+| T<sub>j</sub> up (poorer cooling; watch the loop gain) | Weak | Uncertain | None found | Unknown | Two effects | Strong | `opt.TjSet`, `Rth`, `Tref` |
+| Gate resistance down | – | – | Medium (rise time; smaller undershoot) | Small: the load current sets dV/dt at turn-off | – | – | `RG_A`, `RG_B` |
+| Dead time up | – | – | – | – | Medium without the Schottky diodes; none with them | – | `t_dead` |
 | Load current up | – | – | – | – | Strong if above onset | Strong | `L_1`, `L_2`, timing |
 | On/off cycling | – | – | – | – | – | Strong | Not in the model [A39] |
 
-## 13. Open questions
+## 14. Open questions
 
 - **Drain stress and GSI.** JEP195 states that V<sub>DS</sub> plays no role in GSI, based on the literature then available. Entries 16 and 17 report a drain-stress contribution in converter operation. Both are still to retrieve. The H-bridge cannot answer this without a gate-only control device.
 - **GSI onset and magnitude for this device.** All V<sub>crit</sub> data come from trench devices. The planar MSC080SMB120B4 needs its own measurement (to-do 3.1a and 2.10).
@@ -399,3 +469,8 @@ The table lists the parameters that the H-bridge can change, and which mechanism
 - **Temperature dependence of the aging shifts.** The model applies the room-temperature shifts at every T<sub>j</sub> [A40].
 - **Dynamic R<sub>DS,on</sub>.** Entry 90 describes frequency-dependent dynamic on-resistance. It is retrieved but not yet read for this document.
 - **Package fatigue law.** Add a source for a power-cycling lifetime model before the DAB mission-profile work.
+- **Trap-model constants.** t<sub>0</sub>, f<sub>C</sub>, w<sub>BT</sub> and N<sub>t0</sub> drive the mobility loss and, through the electro-thermal loop, the end of the run. The first readouts must fit them (section 12).
+- **Gate drive and gate network of the board.** The measured supply levels, the separate on and off resistors and the Miller clamp change the undershoot and therefore GSI (to-do 3.10).
+- **Load of the reliability test.** The model uses a stand-in load (to-do 3.9).
+- **Cooling strategy and temperature limit.** The loop gain decides whether the test ends electrically or thermally (to-do 3.13, 3.18).
+- **Schottky diodes.** They change the losses (by about −40 %) and dV/dt (to about 54 V/ns), and they are not yet in the model because of a convergence problem (to-do 3.17). They may themselves age, for example by a leakage rise under HTRB.

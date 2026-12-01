@@ -43,6 +43,10 @@ These decisions take precedence over older text in this file and in `docs/`.
 - The parameter-to-observable map from the PDF is as follows. `VTO` sets V<sub>th</sub>. `GM`, `p0`, `ILIM` and `q1` to `q6` set g<sub>m</sub> and R<sub>DS,on</sub>. `kd22` and `kd23` set the body-diode V<sub>f</sub>. `Rs` and `Rs2` set the package resistance.
 - The subcircuit already scales with `TEMP`. Do not also apply MATLAB temperature scaling to the same parameters, or the temperature effect counts twice. Pass each switch its own `TEMP` value instead.
 
+## Calibration strategy (decided 2026-12-01)
+
+The constants of the degradation laws are fitted to the B1505A readout history WITHOUT LTspice inside the optimizer. For each readout interval, build a stress table once (test settings, measured T<sub>j</sub>, and one LTspice run for the waveform quantities). Then fit the constants with a fast forward model of the laws (lsqnonlin or MCMC; milliseconds per evaluation). Use LTspice repeatedly only for the forward prediction with the fitted laws (`run_aging.m`). The limit is identifiability, not computation: use literature priors, the two gate-drive legs, the control device and spare-device stress tests. Details: `docs/degradation_mechanisms.md` section 12; to-do 3.19.
+
 ## Assumptions
 
 `docs/assumptions.md` lists every assumed value with an ID, its basis, the file that uses it and how to correct it on the board. When code adds or changes an assumed value, add or update its row and cite the ID in a code comment, for example `[A10]`. Do not present results that depend on an assumed value as measured or validated.

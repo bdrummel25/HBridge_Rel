@@ -31,7 +31,8 @@ DEV = {                                           # colour by leg, line and mark
 MECH = {                                          # validated all-pairs (light surface)
     "PBTI": "#6a4ce2", "GSI": "#00b894", "NBTI": "#ec4647", "Off-state": "#f2a600",
 }
-T0 = 0.1                                          # h: where t = 0 is drawn on the log axis
+T0 = 0.1                                          # h: where t = 0 is drawn on the log axis (reset: t1/3)
+T1 = 0.3                                          # h: first time point after t = 0 (reset from data)
 
 mpl.rcParams.update({
     "font.family": "sans-serif",
@@ -53,7 +54,7 @@ mpl.rcParams.update({
 # ---------------------------------------------------------------- dummy data
 def dummy_history():
     """Time points like the adaptive step of agingRun, and device states."""
-    t = np.array([0, 1, 5, 21, 66, 124, 194, 278, 378, 498, 644, 825, 1055, 1365,
+    t = np.array([0, 2.8, 8.3, 18.3, 36, 66, 124, 194, 278, 378, 498, 644, 825, 1055, 1365,
                   1820, 2616, 3616, 4616, 5616, 6616, 7616, 8616, 9616, 10000], float)
     gate = {"U5": (20, -8.85), "U6": (20, -8.85), "U7": (18, -5.87), "U8": (18, -5.87)}
     f, nchar, beta = 1e5, 3e11, 0.8
@@ -92,16 +93,16 @@ def dummy_history():
 
 # ---------------------------------------------------------------- helpers
 def log_time_axis(ax, tmax):
-    """Log time axis that also shows t = 0. t = 0 sits at T0 behind a break mark."""
+    """Log time axis that also shows t = 0. t = 0 sits at T0 = t1/3 behind a break mark."""
     ax.set_xscale("log")
     ax.set_xlim(T0 * 0.8, tmax * 1.25)
-    ticks = [T0] + [10.0 ** k for k in range(0, int(np.log10(tmax)) + 1)]
+    ticks = [T0] + [10.0 ** k for k in range(int(np.ceil(np.log10(2 * T0))), int(np.log10(tmax)) + 1)]
     ax.set_xticks(ticks)
     ax.set_xticklabels(["0"] + [f"{v:g}" for v in ticks[1:]])
     ax.xaxis.set_minor_locator(mpl.ticker.LogLocator(subs=np.arange(2, 10), numticks=20))
     ax.xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
     # break mark between t = 0 and the first decade
-    xb = np.sqrt(T0 * 1.0) * 0.75
+    xb = np.sqrt(T0 * T1)
     kw = dict(transform=ax.get_xaxis_transform(), color=INK2, lw=0.6, clip_on=False)
     for dx in (-0.06, 0.06):
         xx = xb * 10 ** dx
@@ -244,10 +245,13 @@ def fig_passive_time(t, pas, out):
 
 
 def main():
+    global T0, T1
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("aging_prototype")
     figs = out / "figures"
     figs.mkdir(parents=True, exist_ok=True)
     t, dev, pas = dummy_history()
+    T1 = t[t > 0].min()
+    T0 = T1 / 3
     fig_devices(t, dev, figs)
     fig_mechanisms(t, dev, figs)
     fig_passive_change(pas, figs)

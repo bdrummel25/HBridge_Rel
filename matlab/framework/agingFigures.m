@@ -16,6 +16,11 @@ function files = agingFigures(A, figDir)
 
 if ~isfolder(figDir), mkdir(figDir); end
 S = figStyle();
+% Place t = 0 a factor of 3 before the first time point, so the axis break is
+% short and the first decade starts right after it.
+tp = A.hours(A.hours > 0);
+if ~isempty(tp), S.t1 = min(tp); else, S.t1 = 1; end
+S.T0 = S.t1 / 3;
 files = {};
 files = [files, fig1(A, S, figDir)];
 files = [files, fig2(A, S, figDir)];
@@ -36,7 +41,8 @@ S.legA = hex2rgb('#257de0');                       % leg A (accelerated)
 S.legB = hex2rgb('#f47230');                       % leg B (reference)
 S.mech = {'PBTI', hex2rgb('#6a4ce2'); 'GSI', hex2rgb('#00b894'); ...
           'NBTI', hex2rgb('#ec4647'); 'Off', hex2rgb('#f2a600')};   % palette checked for colour blindness
-S.T0 = 0.1;                                        % h: where t = 0 is drawn
+S.T0 = 0.1;                                        % h: where t = 0 is drawn (reset from the data)
+S.t1 = 0.3;                                        % h: first time point after t = 0 (reset from the data)
 S.lw = 1.2;  S.ms = 4;
 end
 
@@ -83,20 +89,21 @@ function logTimeAxis(ax, S, tmax)
 % Log time axis that also shows t = 0, drawn at S.T0 behind a break mark.
 ax.XScale = 'log';
 ax.XLim = [S.T0 * 0.8, tmax * 1.25];
-dec = 10 .^ (0:floor(log10(tmax)));
+dec = 10 .^ (ceil(log10(2 * S.T0)):floor(log10(tmax)));     % decades clear of the "0" label
 ax.XTick = [S.T0, dec];
 ax.XTickLabel = [{'0'}, arrayfun(@(v) sprintf('%g', v), dec, 'UniformOutput', false)];
 ax.XMinorTick = 'on';
-minor = reshape((2:9).' * dec, 1, []);
-ax.XAxis.MinorTickValues = minor(minor < ax.XLim(2));
+base = 10 .^ (floor(log10(S.t1)):floor(log10(tmax)));
+minor = reshape((2:9).' * base, 1, []);
+ax.XAxis.MinorTickValues = minor(minor >= S.t1 * 0.99 & minor < ax.XLim(2));
 end
 
 function breakMarks(ax, S)
-% Two short slanted lines on the time axis between t = 0 and 1 h.
+% Two short slanted lines on the time axis between t = 0 and the first time point.
 % Call after the y limits are final.
 ax.YLim = ax.YLim;                                 % freeze
 y0 = ax.YLim(1);  dy = 0.025 * diff(ax.YLim);
-xb = sqrt(S.T0) * 0.75;
+xb = sqrt(S.T0 * S.t1);                            % halfway on the log axis
 for dx = [-0.06, 0.06]
     x = xb * 10^dx;
     line(ax, [x / 1.06, x * 1.06], [y0 - dy, y0 + dy], 'Color', S.ink2, 'LineWidth', 0.6, ...
